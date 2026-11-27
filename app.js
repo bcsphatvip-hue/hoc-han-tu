@@ -144,7 +144,7 @@ function download(name, text, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function pickFile(accept) {
-  return new Promise(ok => { const f = $('#filePick'); f.accept = accept; f.value = ''; f.onchange = () => ok(f.files[0]); f.click(); });
+  return new Promise(ok => { const f = $('#filePick'); if (accept) f.accept = accept; else f.removeAttribute('accept'); f.value = ''; f.onchange = () => ok(f.files[0]); f.click(); });
 }
 
 let zhVoice = null;
@@ -222,15 +222,18 @@ function textToRecords(text) {
     const j = JSON.parse(trimmed); return Array.isArray(j) ? j : (j.cards || []);
   }
   const lines = text.split(/\r?\n/).filter(l => !l.startsWith('#'));
-  const body = lines.join('\n'); const first = lines.find(l => l.trim()) || '';
+  const body = lines.join('\n'); const first = lines.filter(l => l.trim()).slice(0, 8).join('\n');
   const delim = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
   let rows = parseCSV(body, delim);
   if (!rows.length) return [];
   // Có dòng tiêu đề không?
-  const map = {}; let hasHeader = false;
-  rows[0].forEach((h, i) => { const n = norm(h); for (const f of FIELDS) if (ALIASES[f].includes(n) && !(f in map)) { map[f] = i; hasHeader = true; } });
-  if (hasHeader && 'hanzi' in map) rows = rows.slice(1);
-  else {
+  let map = {}, hasHeader = false;
+  for (let r = 0; r < Math.min(6, rows.length) && !hasHeader; r++) {
+    const m = {};
+    rows[r].forEach((h, i) => { const n = norm(h); for (const f of FIELDS) if (ALIASES[f].includes(n) && !(f in m)) m[f] = i; });
+    if ('hanzi' in m && Object.keys(m).length >= 2) { map = m; hasHeader = true; rows = rows.slice(r + 1); }
+  }
+  if (!hasHeader) {
     const n = Math.max(...rows.map(r => r.length)); const order = n === 2 ? ['hanzi', 'nghia'] : n === 3 ? ['hanzi', 'pinyin', 'nghia'] : ['hanzi', 'pinyin', 'hanviet', 'nghia', 'tuloai', 'phantich', 'meonho', 'vidu', 'emoji', 'anh', 'tags'];
     order.forEach((f, i) => { if (i < n) map[f] = i; });
   }
@@ -252,7 +255,7 @@ async function importRecords(recs, keepProgress = false) {
   let added = 0, updated = 0, maxOrder = cards.reduce((m, c) => Math.max(m, c.order || 0), 0);
   const changed = [];
   for (const r of recs) {
-    const n = recordToCard(r); if (!n.hanzi) continue;
+    const n = recordToCard(r); if (!/\p{Script=Han}/u.test(n.hanzi)) continue;
     const old = byHanzi.get(n.hanzi);
     if (old) {
       for (const k of ['pinyin', 'hanviet', 'nghia', 'tuloai', 'phantich', 'meonho', 'emoji', 'image', 'tags']) if (n[k]) old[k] = n[k];
@@ -286,6 +289,80 @@ Chỉ trả về CSV, không giải thích.
 
 Danh sách từ:
 ${words.join('\n')}`;
+}
+
+
+/* ---------- Đọc file từ vựng: CSV/TXT/JSON, Excel (.xlsx), Word (.docx) ---------- */
+async function unzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), files = {};
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('file nén bị hỏng');
+  let p = dv.getUint32(eocd + 16, true); const n = dv.getUint16(eocd + 10, true);
+  for (let k = 0; k < n; k++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const off = dv.getUint32(p + 42, true); const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+    files[name] = {method, csize, off}; p += 46 + nlen + elen + clen;
+  }
+  return {
+    names: Object.keys(files),
+    async text(name) {
+      const f = files[name]; if (!f) return null;
+      const start = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const data = u8.subarray(start, start + f.csize);
+      if (f.method === 0) return new TextDecoder().decode(data);
+      const ds = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Response(ds).text();
+    },
+  };
+}
+const xmlDoc = s => new DOMParser().parseFromString(s, 'application/xml');
+const csvCell = v => /[",\n\t]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+
+async function xlsxToText(z) {
+  const ss = await z.text('xl/sharedStrings.xml');
+  const shared = ss ? [...xmlDoc(ss).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sheetName = z.names.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+  const doc = xmlDoc(await z.text(sheetName));
+  const colIdx = ref => { let c = 0; for (const ch of ref.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c - 1; };
+  return [...doc.getElementsByTagName('row')].map(row => {
+    const out = [];
+    for (const c of row.getElementsByTagName('c')) {
+      const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let val = t === 's' ? shared[+v?.textContent] ?? '' : t === 'inlineStr' ? [...c.getElementsByTagName('t')].map(x => x.textContent).join('') : v?.textContent ?? '';
+      out[colIdx(c.getAttribute('r') || 'A')] = val;
+    }
+    return Array.from(out, v => csvCell(v ?? '')).join('\t');
+  }).join('\n');
+}
+async function docxToText(z) {
+  const doc = xmlDoc(await z.text('word/document.xml'));
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const txt = el => [...el.getElementsByTagNameNS(W, 't')].map(t => t.textContent).join('');
+  const lines = [];
+  for (const el of doc.getElementsByTagNameNS(W, 'body')[0].children) {
+    if (el.localName === 'tbl') for (const tr of el.getElementsByTagNameNS(W, 'tr')) lines.push([...tr.getElementsByTagNameNS(W, 'tc')].map(tc => csvCell(txt(tc).trim())).join('\t'));
+    else if (el.localName === 'p') { const t = txt(el).trim(); if (t) lines.push(t); }
+  }
+  return lines.join('\n');
+}
+async function readVocabFile(f) {
+  const buf = await f.arrayBuffer(); const u8 = new Uint8Array(buf);
+  if (u8[0] === 0x50 && u8[1] === 0x4b) {
+    const z = await unzip(buf);
+    if (z.names.some(n => n.startsWith('xl/'))) return xlsxToText(z);
+    if (z.names.includes('word/document.xml')) return docxToText(z);
+    if (z.names.some(n => /collection\.anki2/.test(n)))
+      throw new Error('file .apkg của Anki chưa đọc trực tiếp được. Trong Anki hãy chọn Tệp → Xuất → "Ghi chú dạng văn bản thuần (.txt)" rồi chọn file .txt đó.');
+    throw new Error('không nhận ra loại file nén này');
+  }
+  if (u8[0] === 0xd0 && u8[1] === 0xcf) throw new Error('file Excel/Word đời cũ (.xls/.doc). Hãy mở và lưu lại thành .xlsx hoặc .csv.');
+  if (u8[0] === 0x25 && u8[1] === 0x50) throw new Error('chưa đọc được PDF. Hãy gửi file này cho Claude để chuyển thành CSV.');
+  if (u8[0] === 0xff && u8[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
+  if (u8[0] === 0xfe && u8[1] === 0xff) return new TextDecoder('utf-16be').decode(buf);
+  try { return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+  catch { for (const enc of ['gb18030', 'big5', 'windows-1258']) { try { return new TextDecoder(enc, {fatal: true}).decode(buf); } catch {} } return new TextDecoder('gb18030').decode(buf); }
 }
 
 /* ---------- Giao diện ---------- */
@@ -516,7 +593,7 @@ function renderImport() {
   const lacking = cards.filter(missing);
   view().innerHTML = `
   <div class="box"><h2>1. Chọn file</h2>
-    <p class="muted">Hỗ trợ CSV, TXT (xuất từ Anki: <i>Notes in Plain Text</i>), Excel lưu dạng CSV, hoặc JSON.</p>
+    <p class="muted">Hỗ trợ Excel (.xlsx), Word (.docx), CSV, TXT (xuất từ Anki: <i>Ghi chú dạng văn bản thuần</i>) và JSON.</p>
     <div class="row"><button id="file">📂 Chọn file từ vựng</button><button class="sec" id="tpl">⬇️ Tải file mẫu</button></div>
   </div>
   <div class="box"><h2>2. Hoặc dán danh sách</h2>
@@ -535,8 +612,12 @@ function renderImport() {
   </div>`;
   const done = res => { toast(`Thêm ${res.added} từ mới, cập nhật ${res.updated} từ`); renderImport(); };
   $('#file').onclick = async () => {
-    const f = await pickFile('.csv,.tsv,.txt,.json,text/*,application/json'); if (!f) return;
-    try { done(await importRecords(textToRecords(await f.text()))); } catch (e) { toast('Không đọc được file: ' + e.message, 4000); }
+    const f = await pickFile(''); if (!f) return;
+    try {
+      const recs = textToRecords(await readVocabFile(f));
+      if (!recs.some(r => r.hanzi)) throw new Error('không tìm thấy chữ Hán nào trong file');
+      done(await importRecords(recs));
+    } catch (e) { console.error(e); toast('Không đọc được file: ' + e.message, 7000); }
   };
   $('#doPaste').onclick = async () => {
     const t = $('#paste').value; if (!t.trim()) return toast('Chưa có nội dung');
