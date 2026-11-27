@@ -370,12 +370,13 @@ const view = () => $('#view');
 let route = 'home', backTo = null;
 
 function go(r, opts = {}) {
-  route = r; backTo = opts.back || null;
-  document.body.classList.toggle('studying', r === 'study');
+  route = r; backTo = opts.back || (r === 'grammar' ? 'home' : null);
+  document.body.classList.toggle('studying', r === 'study' || r === 'quiz');
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === r));
   $('#btnBack').hidden = !backTo;
   view().scrollTop = 0; window.scrollTo(0, 0);
-  ({home: renderHome, study: renderStudy, list: renderList, edit: () => renderEdit(opts.id), import: renderImport, settings: renderSettings})[r]();
+  ({home: renderHome, study: renderStudy, list: renderList, edit: () => renderEdit(opts.id), import: renderImport, settings: renderSettings,
+    grammar: renderGrammarList, gram: () => renderGrammar(opts.id), quiz: renderQuiz})[r]();
 }
 
 function renderHome() {
@@ -396,17 +397,14 @@ function renderHome() {
     ${!total && nextLearn ? `<p class="muted">Còn ${q.learnLater.length} thẻ đang học, quay lại sau ${fmtWait(nextLearn.srs)}.</p>` : ''}
     <p class="muted">Đã học hôm nay: ${day.newDone} từ mới · ${day.revDone} lượt ôn</p>
   </div>
-  <div class="box">
-    <h2>Kho từ của bạn</h2>
-    <div class="stats">
-      <div><b>${cards.length}</b><small>Tổng số từ</small></div>
-      <div><b>${cards.filter(c => c.srs.type === 0).length}</b><small>Chưa học</small></div>
-      <div><b>${mature}</b><small>Đã thuộc chắc<br>(≥ 21 ngày)</small></div>
-    </div>
-    ${cards.length ? '' : `<p>Chưa có từ nào. <a href="#" id="toImport">Nhập danh sách từ</a> hoặc dùng bộ mẫu 20 từ.</p><button class="sec" id="sample">Dùng bộ từ mẫu</button>`}
+  <div class="tiles">
+    <button class="tile" data-to="list"><span>🃏</span><b>Từ vựng</b><small>${cards.length} từ · ${mature} đã thuộc</small></button>
+    <button class="tile" data-to="grammar"><span>📐</span><b>Ngữ pháp</b><small>${doneCount('g:', GRAMMAR)}/${GRAMMAR.length} bài</small></button>
   </div>
+  ${cards.length ? '' : `<div class="box"><p>Chưa có từ nào. <a href="#" id="toImport">Nhập danh sách từ</a> hoặc dùng bộ mẫu 20 từ.</p><button class="sec" id="sample">Dùng bộ từ mẫu</button></div>`}
   ${installHint()}`;
   $('#go').onclick = () => go('study');
+  view().querySelectorAll('.tile').forEach(b => b.onclick = () => { const t = b.dataset.to; go(t, {back: t === 'list' ? null : 'home'}); });
   $('#toImport') && ($('#toImport').onclick = e => { e.preventDefault(); go('import'); });
   $('#sample') && ($('#sample').onclick = loadSample);
   updateBadge();
@@ -424,6 +422,75 @@ function installHint() {
 async function loadSample() {
   const r = await fetch('sample-deck.json').then(r => r.json());
   const res = await importRecords(r.cards); toast(`Đã thêm ${res.added} từ mẫu`); go('home');
+}
+
+
+/* ---------- Ngữ pháp ---------- */
+let PROG = {};
+const doneCount = (pre, list) => list.filter(x => PROG[pre + x.id] === 100).length;
+async function saveProg(key, pct) { PROG[key] = Math.max(PROG[key] || 0, pct); await DB.set('prog', PROG); }
+
+function renderGrammarList() {
+  $('#title').textContent = 'Ngữ pháp';
+  const lv = [1, 2, 3];
+  view().innerHTML = `<p class="muted">Học theo thứ tự từ trên xuống. Mỗi bài: công thức → giải thích → ví dụ → 2 câu bài tập. Làm đúng hết sẽ được ✅.</p>` +
+    lv.map(l => `<div class="box"><h2>HSK ${l}</h2>${GRAMMAR.filter(g => g.lv === l).map(g => {
+      const p = PROG['g:' + g.id];
+      return `<div class="item" data-id="${g.id}"><div class="m"><div style="color:var(--ink);font-size:16px">${esc(g.t)}</div><div class="muted zh">${esc(g.f)}</div></div>
+        <span class="badge ${p === 100 ? 'rev' : p != null ? 'learn' : 'new'}">${p === 100 ? '✅ Xong' : p != null ? p + '%' : 'Chưa học'}</span></div>`;
+    }).join('')}</div>`).join('');
+  view().querySelectorAll('.item').forEach(el => el.onclick = () => go('gram', {id: el.dataset.id, back: 'grammar'}));
+}
+
+function exHtml(e) {
+  return `<div class="ex"><div class="z">${esc(e[0])} <button class="speak" data-say="${esc(e[0])}" aria-label="Nghe">🔊</button></div><div class="p">${esc(e[1])}</div><div class="v">${esc(e[2])}</div></div>`;
+}
+function bindSpeak(root = view()) { root.querySelectorAll('[data-say]').forEach(b => b.onclick = () => speak(b.dataset.say)); }
+
+function renderGrammar(id) {
+  const i = GRAMMAR.findIndex(g => g.id === id), g = GRAMMAR[i];
+  $('#title').textContent = `Ngữ pháp HSK ${g.lv}`;
+  view().innerHTML = `<div class="box"><h2>${esc(g.t)}</h2>
+      <div class="formula zh">${esc(g.f)}</div>
+      <p>${esc(g.x)}</p>
+      <div class="sect"><h3>Ví dụ</h3>${g.ex.map(exHtml).join('')}</div>
+    </div>
+    <button class="big" id="doQuiz">✏️ Làm bài tập (${g.q.length} câu)</button>
+    <div class="row" style="margin-top:10px">${i > 0 ? '<button class="sec" id="prev">‹ Bài trước</button>' : ''}${i < GRAMMAR.length - 1 ? '<button class="sec" id="next">Bài sau ›</button>' : ''}</div>`;
+  bindSpeak();
+  $('#doQuiz').onclick = () => startQuiz({title: g.t, qs: g.q, key: 'g:' + g.id, back: () => go('gram', {id, back: 'grammar'})});
+  $('#prev') && ($('#prev').onclick = () => go('gram', {id: GRAMMAR[i - 1].id, back: 'grammar'}));
+  $('#next') && ($('#next').onclick = () => go('gram', {id: GRAMMAR[i + 1].id, back: 'grammar'}));
+}
+
+/* Bài tập trắc nghiệm */
+let QZ = null;
+function startQuiz(cfg) { QZ = {...cfg, i: 0, right: 0, wrong: [], answered: false}; go('quiz'); }
+function renderQuiz() {
+  const z = QZ; $('#title').textContent = z.title; $('#btnBack').hidden = false;
+  $('#btnBack').onclick = () => { $('#btnBack').onclick = () => go(backTo || 'home'); z.back(); };
+  if (z.i >= z.qs.length) {
+    const pct = Math.round(z.right / z.qs.length * 100); saveProg(z.key, pct);
+    view().innerHTML = `<div class="done"><div class="emo">${pct === 100 ? '🎉' : pct >= 50 ? '👍' : '💪'}</div>
+      <h2>Đúng ${z.right}/${z.qs.length} câu</h2>
+      ${z.wrong.map(q => `<div class="ex" style="text-align:left"><div>${esc(q.q)}</div><div class="p">Đáp án: ${esc(q.o[q.a])}</div><div class="v">${esc(q.e)}</div></div>`).join('')}
+      <div class="row"><button class="sec" id="again">↺ Làm lại</button><button id="fin">Xong</button></div></div>`;
+    $('#again').onclick = () => startQuiz(z); $('#fin').onclick = () => { $('#btnBack').onclick = () => go(backTo || 'home'); z.back(); };
+    return;
+  }
+  const q = z.qs[z.i]; z.answered = false;
+  view().innerHTML = `<div class="progress"><div style="width:${z.i / z.qs.length * 100}%"></div></div>
+    <p class="muted">Câu ${z.i + 1}/${z.qs.length}</p>
+    <div class="box"><div class="qtext zh">${esc(q.q)}</div></div>
+    <div id="opts">${q.o.map((o, k) => `<button class="opt zh" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+    <div id="fb"></div>`;
+  view().querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (z.answered) return; z.answered = true; const k = +b.dataset.k, ok = k === q.a;
+    if (ok) z.right++; else z.wrong.push(q);
+    view().querySelectorAll('.opt').forEach(x => { const kk = +x.dataset.k; x.classList.add(kk === q.a ? 'ok' : kk === k ? 'bad' : 'dim'); });
+    $('#fb').innerHTML = `<div class="tip" style="margin-top:12px">${ok ? '✅ Chính xác!' : '❌ Chưa đúng.'} ${esc(q.e)}</div><button class="big" id="nx">Tiếp ›</button>`;
+    $('#nx').onclick = () => { z.i++; renderQuiz(); };
+  });
 }
 
 /* --- Màn hình học --- */
@@ -699,6 +766,7 @@ $('#btnBack').onclick = () => go(backTo || 'home');
 (async () => {
   await DB.open();
   S = {...DEFAULTS, ...(await DB.get('settings') || {})};
+  PROG = (await DB.get('prog')) || {};
   cards = (await DB.all()) || [];
   cards.forEach(c => { c.vidu = c.vidu || []; c.srs = c.srs || newSrs(); });
   await loadDay();
