@@ -440,7 +440,7 @@ function backHtml(c) {
     ${S.front === 'meaning' ? `<div class="hanzi">${esc(c.hanzi)}</div>` : ''}
     <p class="pinyin">${esc(c.pinyin) || '<span class="muted">(chưa có pinyin)</span>'} <button class="speak" data-say="${esc(c.hanzi)}" aria-label="Nghe">🔊</button></p>
     ${c.hanviet ? `<div class="hv">Hán Việt: ${esc(c.hanviet)}</div>` : ''}
-    ${S.front === 'meaning' ? '' : `<div class="meaning">${esc(c.nghia) || '<span class="muted">(chưa có nghĩa)</span>'}</div>`}
+    ${S.front === 'meaning' ? '' : `<div class="meaning"${(c.nghia || '').length > 40 ? ' style="font-size:17px;font-weight:500"' : ''}>${esc(c.nghia) || '<span class="muted">(chưa có nghĩa)</span>'}</div>`}
     ${c.tuloai ? `<div class="pos">${esc(c.tuloai)}</div>` : ''}
     <div class="sect"><h3>Phân tích từ</h3>
       ${c.phantich ? `<div>${esc(c.phantich)}</div>` : `<div class="chars">${chars.map(ch => `<div><b>${ch}</b></div>`).join('')}</div>`}

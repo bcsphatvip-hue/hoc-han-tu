@@ -1,5 +1,5 @@
 // Lưu app vào máy để chạy offline
-const CACHE = 'hanzi-v2';
+const CACHE = 'hanzi-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'sample-deck.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
