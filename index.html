@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Học Hán Tự</title>
+<meta name="theme-color" content="#c82828">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Học Hán Tự">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <button class="ghost" id="btnBack" hidden aria-label="Quay lại">‹</button>
+  <h1 id="title">Học Hán Tự</h1>
+  <span class="spacer"></span>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabs">
+  <button data-go="home" class="on"><span>🏠</span>Trang chủ</button>
+  <button data-go="list"><span>📋</span>Từ vựng</button>
+  <button data-go="import"><span>📥</span>Nhập từ</button>
+  <button data-go="settings"><span>⚙️</span>Cài đặt</button>
+</nav>
+
+<div id="toast" hidden></div>
+<input type="file" id="filePick" hidden>
+<script src="app.js"></script>
+</body>
+</html>
