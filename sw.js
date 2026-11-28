@@ -1,5 +1,5 @@
 // Lưu app vào máy để chạy offline
-const CACHE = 'hanzi-v11';
+const CACHE = 'hanzi-v12';
 const DATA = 'hanzi-data-v1';   // từ điển + file phát âm: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'content-grammar.js', 'manifest.webmanifest', 'sample-deck.json',
   'data/audio.txt', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];

@@ -1,65 +1,350 @@
 {
-  "name": "Bộ mẫu: Giao tiếp & công sở",
-  "cards": [
-    {"hanzi":"你好","pinyin":"nǐ hǎo","hanviet":"nhĩ hảo","nghia":"xin chào","tuloai":"câu chào",
-     "phantich":"你 (nǐ – nhĩ: bạn) + 好 (hǎo – hảo: tốt)","meonho":"Chúc \"bạn\" luôn \"tốt\" → lời chào.",
-     "vidu":[["你好，我叫小明。","Nǐ hǎo, wǒ jiào Xiǎo Míng.","Xin chào, tôi tên là Tiểu Minh."]],"emoji":"👋","tags":"giao tiếp"},
-    {"hanzi":"谢谢","pinyin":"xièxie","hanviet":"tạ tạ","nghia":"cảm ơn","tuloai":"động từ",
-     "phantich":"谢 = 讠(bộ ngôn: lời nói) + 射 (bắn ra)","meonho":"\"Bắn\" ra \"lời nói\" tốt đẹp → cảm ơn.",
-     "vidu":[["谢谢你的帮助。","Xièxie nǐ de bāngzhù.","Cảm ơn sự giúp đỡ của bạn."]],"emoji":"🙏","tags":"giao tiếp"},
-    {"hanzi":"老师","pinyin":"lǎoshī","hanviet":"lão sư","nghia":"thầy giáo, cô giáo","tuloai":"danh từ",
-     "phantich":"老 (lǎo – lão: già, lâu năm) + 师 (shī – sư: thầy)","meonho":"Người thầy lâu năm → giáo viên.",
-     "vidu":[["我们的老师很好。","Wǒmen de lǎoshī hěn hǎo.","Thầy giáo của chúng tôi rất tốt."]],"emoji":"👩‍🏫","tags":"trường học"},
-    {"hanzi":"朋友","pinyin":"péngyou","hanviet":"bằng hữu","nghia":"bạn bè","tuloai":"danh từ",
-     "phantich":"朋 (péng – bằng: hai chữ 月 đứng cạnh nhau) + 友 (yǒu – hữu: bạn)","meonho":"Hai mặt trăng 月 đứng sát nhau → hai người bạn.",
-     "vidu":[["他是我的好朋友。","Tā shì wǒ de hǎo péngyou.","Anh ấy là bạn tốt của tôi."]],"emoji":"🤝","tags":"giao tiếp"},
-    {"hanzi":"吃饭","pinyin":"chī fàn","hanviet":"ngật phạn","nghia":"ăn cơm","tuloai":"động từ",
-     "phantich":"吃 = 口 (miệng) + 乞 · 饭 = 饣(bộ thực: đồ ăn) + 反","meonho":"Có bộ 口 miệng và bộ 饣 đồ ăn → ăn uống.",
-     "vidu":[["你吃饭了吗？","Nǐ chī fàn le ma?","Bạn ăn cơm chưa?"],["我们一起吃饭吧。","Wǒmen yìqǐ chī fàn ba.","Chúng mình cùng đi ăn cơm nhé."]],"emoji":"🍚","tags":"sinh hoạt"},
-    {"hanzi":"喝","pinyin":"hē","hanviet":"hát","nghia":"uống","tuloai":"động từ",
-     "phantich":"口 (miệng) + 曷","meonho":"Bộ 口 miệng bên trái → hành động bằng miệng: uống.",
-     "vidu":[["我想喝水。","Wǒ xiǎng hē shuǐ.","Tôi muốn uống nước."]],"emoji":"🥤","tags":"sinh hoạt"},
-    {"hanzi":"水","pinyin":"shuǐ","hanviet":"thủy","nghia":"nước","tuloai":"danh từ",
-     "phantich":"Chữ tượng hình: dòng nước chảy ở giữa, các giọt nước bắn ra hai bên","meonho":"Nhìn như dòng suối có nước bắn hai bên.",
-     "vidu":[["请给我一杯水。","Qǐng gěi wǒ yì bēi shuǐ.","Làm ơn cho tôi một cốc nước."]],"emoji":"💧","tags":"sinh hoạt"},
-    {"hanzi":"工作","pinyin":"gōngzuò","hanviet":"công tác","nghia":"công việc; làm việc","tuloai":"danh từ / động từ",
-     "phantich":"工 (gōng – công: công việc, thợ) + 作 (zuò – tác: làm)","meonho":"\"Làm\" \"công\" việc.",
-     "vidu":[["你在哪儿工作？","Nǐ zài nǎr gōngzuò?","Bạn làm việc ở đâu?"]],"emoji":"💼","tags":"công sở"},
-    {"hanzi":"上班","pinyin":"shàngbān","hanviet":"thượng ban","nghia":"đi làm, vào ca","tuloai":"động từ",
-     "phantich":"上 (shàng – thượng: lên, bắt đầu) + 班 (bān – ban: ca làm)","meonho":"\"Lên\" ca → đi làm.",
-     "vidu":[["你几点上班？","Nǐ jǐ diǎn shàngbān?","Mấy giờ bạn đi làm?"]],"emoji":"🏢","tags":"công sở"},
-    {"hanzi":"下班","pinyin":"xiàbān","hanviet":"hạ ban","nghia":"tan làm, hết ca","tuloai":"động từ",
-     "phantich":"下 (xià – hạ: xuống, kết thúc) + 班 (bān – ban: ca làm)","meonho":"\"Xuống\" ca → tan làm. Ngược với 上班.",
-     "vidu":[["我六点下班。","Wǒ liù diǎn xiàbān.","Tôi tan làm lúc sáu giờ."]],"emoji":"🏃","tags":"công sở"},
-    {"hanzi":"电脑","pinyin":"diànnǎo","hanviet":"điện não","nghia":"máy tính","tuloai":"danh từ",
-     "phantich":"电 (diàn – điện: điện) + 脑 (nǎo – não: bộ não)","meonho":"\"Bộ não\" chạy bằng \"điện\" → máy tính.",
-     "vidu":[["我的电脑坏了。","Wǒ de diànnǎo huài le.","Máy tính của tôi hỏng rồi."]],"emoji":"💻","tags":"công sở"},
-    {"hanzi":"手机","pinyin":"shǒujī","hanviet":"thủ cơ","nghia":"điện thoại di động","tuloai":"danh từ",
-     "phantich":"手 (shǒu – thủ: tay) + 机 (jī – cơ: máy)","meonho":"\"Máy\" cầm trên \"tay\" → điện thoại.",
-     "vidu":[["我的手机没电了。","Wǒ de shǒujī méi diàn le.","Điện thoại của tôi hết pin rồi."]],"emoji":"📱","tags":"công sở"},
-    {"hanzi":"开心","pinyin":"kāixīn","hanviet":"khai tâm","nghia":"vui vẻ","tuloai":"tính từ",
-     "phantich":"开 (kāi – khai: mở) + 心 (xīn – tâm: trái tim)","meonho":"Trái tim \"mở\" ra → vui vẻ.",
-     "vidu":[["今天我很开心。","Jīntiān wǒ hěn kāixīn.","Hôm nay tôi rất vui."]],"emoji":"😄","tags":"cảm xúc"},
-    {"hanzi":"累","pinyin":"lèi","hanviet":"lụy","nghia":"mệt","tuloai":"tính từ",
-     "phantich":"田 (ruộng) + 糸 (sợi tơ)","meonho":"Làm \"ruộng\" và kéo \"tơ\" cả ngày → mệt.",
-     "vidu":[["我今天很累。","Wǒ jīntiān hěn lèi.","Hôm nay tôi rất mệt."]],"emoji":"😩","tags":"cảm xúc"},
-    {"hanzi":"睡觉","pinyin":"shuìjiào","hanviet":"thụy giác","nghia":"đi ngủ","tuloai":"động từ",
-     "phantich":"睡 = 目 (mắt) + 垂 (rủ xuống) · 觉 (jiào – giác: giấc)","meonho":"\"Mắt\" rủ xuống → ngủ.",
-     "vidu":[["我想睡觉。","Wǒ xiǎng shuìjiào.","Tôi muốn đi ngủ."]],"emoji":"😴","tags":"sinh hoạt"},
-    {"hanzi":"钱","pinyin":"qián","hanviet":"tiền","nghia":"tiền","tuloai":"danh từ",
-     "phantich":"钅(bộ kim: kim loại) + 戋","meonho":"Ngày xưa tiền làm bằng \"kim loại\".",
-     "vidu":[["这个多少钱？","Zhège duōshao qián?","Cái này bao nhiêu tiền?"]],"emoji":"💰","tags":"mua sắm"},
-    {"hanzi":"喜欢","pinyin":"xǐhuan","hanviet":"hỷ hoan","nghia":"thích","tuloai":"động từ",
-     "phantich":"喜 (xǐ – hỷ: vui) + 欢 (huān – hoan: vui mừng)","meonho":"Vui + mừng → thích.",
-     "vidu":[["我喜欢学习汉语。","Wǒ xǐhuan xuéxí Hànyǔ.","Tôi thích học tiếng Trung."]],"emoji":"❤️","tags":"cảm xúc"},
-    {"hanzi":"加油","pinyin":"jiāyóu","hanviet":"gia du","nghia":"cố lên!","tuloai":"câu cổ vũ",
-     "phantich":"加 (jiā – gia: thêm) + 油 (yóu – du: dầu)","meonho":"\"Đổ thêm dầu\" cho máy chạy tiếp → cố lên!",
-     "vidu":[["明天考试，加油！","Míngtiān kǎoshì, jiāyóu!","Mai thi rồi, cố lên!"]],"emoji":"💪","tags":"giao tiếp"},
-    {"hanzi":"躺平","pinyin":"tǎngpíng","hanviet":"thảng bình","nghia":"(lóng) \"nằm thẳng\": buông xuôi, không cố gắng nữa","tuloai":"động từ (từ lóng mạng)",
-     "phantich":"躺 (tǎng – thảng: nằm) + 平 (píng – bình: phẳng)","meonho":"Nằm phẳng ra giường mặc kệ đời. Rất hay gặp trong meme.",
-     "vidu":[["工作太累了，我想躺平。","Gōngzuò tài lèi le, wǒ xiǎng tǎngpíng.","Công việc mệt quá, tôi muốn buông xuôi."]],"emoji":"🛌","tags":"từ lóng"},
-    {"hanzi":"吃瓜","pinyin":"chī guā","hanviet":"ngật qua","nghia":"(lóng) \"ăn dưa\": hóng chuyện, đứng xem drama","tuloai":"động từ (từ lóng mạng)",
-     "phantich":"吃 (chī – ngật: ăn) + 瓜 (guā – qua: dưa)","meonho":"Vừa ăn dưa vừa xem người khác cãi nhau. Meme quen thuộc: 吃瓜群众 (quần chúng hóng chuyện).",
-     "vidu":[["我只是来吃瓜的。","Wǒ zhǐshì lái chī guā de.","Tôi chỉ đến hóng chuyện thôi."]],"emoji":"🍉","tags":"từ lóng"}
-  ]
+ "name": "Bộ mẫu: Giao tiếp & công sở",
+ "cards": [
+  {
+   "hanzi": "你好",
+   "pinyin": "nǐ hǎo",
+   "hanviet": "nhĩ hảo",
+   "nghia": "xin chào",
+   "tuloai": "câu chào",
+   "phantich": "你 (nǐ – nhĩ: bạn) + 好 (hǎo – hảo: tốt)",
+   "meonho": "Chúc \"bạn\" luôn \"tốt\" → lời chào.",
+   "vidu": [
+    [
+     "你好，我叫小明。",
+     "Nǐ hǎo, wǒ jiào Xiǎo Míng.",
+     "Xin chào, tôi tên là Tiểu Minh."
+    ]
+   ],
+   "tags": "giao tiếp"
+  },
+  {
+   "hanzi": "谢谢",
+   "pinyin": "xièxie",
+   "hanviet": "tạ tạ",
+   "nghia": "cảm ơn",
+   "tuloai": "động từ",
+   "phantich": "谢 = 讠(bộ ngôn: lời nói) + 射 (bắn ra)",
+   "meonho": "\"Bắn\" ra \"lời nói\" tốt đẹp → cảm ơn.",
+   "vidu": [
+    [
+     "谢谢你的帮助。",
+     "Xièxie nǐ de bāngzhù.",
+     "Cảm ơn sự giúp đỡ của bạn."
+    ]
+   ],
+   "tags": "giao tiếp"
+  },
+  {
+   "hanzi": "老师",
+   "pinyin": "lǎoshī",
+   "hanviet": "lão sư",
+   "nghia": "thầy giáo, cô giáo",
+   "tuloai": "danh từ",
+   "phantich": "老 (lǎo – lão: già, lâu năm) + 师 (shī – sư: thầy)",
+   "meonho": "Người thầy lâu năm → giáo viên.",
+   "vidu": [
+    [
+     "我们的老师很好。",
+     "Wǒmen de lǎoshī hěn hǎo.",
+     "Thầy giáo của chúng tôi rất tốt."
+    ]
+   ],
+   "tags": "trường học"
+  },
+  {
+   "hanzi": "朋友",
+   "pinyin": "péngyou",
+   "hanviet": "bằng hữu",
+   "nghia": "bạn bè",
+   "tuloai": "danh từ",
+   "phantich": "朋 (péng – bằng: hai chữ 月 đứng cạnh nhau) + 友 (yǒu – hữu: bạn)",
+   "meonho": "Hai mặt trăng 月 đứng sát nhau → hai người bạn.",
+   "vidu": [
+    [
+     "他是我的好朋友。",
+     "Tā shì wǒ de hǎo péngyou.",
+     "Anh ấy là bạn tốt của tôi."
+    ]
+   ],
+   "tags": "giao tiếp"
+  },
+  {
+   "hanzi": "吃饭",
+   "pinyin": "chī fàn",
+   "hanviet": "ngật phạn",
+   "nghia": "ăn cơm",
+   "tuloai": "động từ",
+   "phantich": "吃 = 口 (miệng) + 乞 · 饭 = 饣(bộ thực: đồ ăn) + 反",
+   "meonho": "Có bộ 口 miệng và bộ 饣 đồ ăn → ăn uống.",
+   "vidu": [
+    [
+     "你吃饭了吗？",
+     "Nǐ chī fàn le ma?",
+     "Bạn ăn cơm chưa?"
+    ],
+    [
+     "我们一起吃饭吧。",
+     "Wǒmen yìqǐ chī fàn ba.",
+     "Chúng mình cùng đi ăn cơm nhé."
+    ]
+   ],
+   "tags": "sinh hoạt"
+  },
+  {
+   "hanzi": "喝",
+   "pinyin": "hē",
+   "hanviet": "hát",
+   "nghia": "uống",
+   "tuloai": "động từ",
+   "phantich": "口 (miệng) + 曷",
+   "meonho": "Bộ 口 miệng bên trái → hành động bằng miệng: uống.",
+   "vidu": [
+    [
+     "我想喝水。",
+     "Wǒ xiǎng hē shuǐ.",
+     "Tôi muốn uống nước."
+    ]
+   ],
+   "tags": "sinh hoạt"
+  },
+  {
+   "hanzi": "水",
+   "pinyin": "shuǐ",
+   "hanviet": "thủy",
+   "nghia": "nước",
+   "tuloai": "danh từ",
+   "phantich": "Chữ tượng hình: dòng nước chảy ở giữa, các giọt nước bắn ra hai bên",
+   "meonho": "Nhìn như dòng suối có nước bắn hai bên.",
+   "vidu": [
+    [
+     "请给我一杯水。",
+     "Qǐng gěi wǒ yì bēi shuǐ.",
+     "Làm ơn cho tôi một cốc nước."
+    ]
+   ],
+   "tags": "sinh hoạt"
+  },
+  {
+   "hanzi": "工作",
+   "pinyin": "gōngzuò",
+   "hanviet": "công tác",
+   "nghia": "công việc; làm việc",
+   "tuloai": "danh từ / động từ",
+   "phantich": "工 (gōng – công: công việc, thợ) + 作 (zuò – tác: làm)",
+   "meonho": "\"Làm\" \"công\" việc.",
+   "vidu": [
+    [
+     "你在哪儿工作？",
+     "Nǐ zài nǎr gōngzuò?",
+     "Bạn làm việc ở đâu?"
+    ]
+   ],
+   "tags": "công sở"
+  },
+  {
+   "hanzi": "上班",
+   "pinyin": "shàngbān",
+   "hanviet": "thượng ban",
+   "nghia": "đi làm, vào ca",
+   "tuloai": "động từ",
+   "phantich": "上 (shàng – thượng: lên, bắt đầu) + 班 (bān – ban: ca làm)",
+   "meonho": "\"Lên\" ca → đi làm.",
+   "vidu": [
+    [
+     "你几点上班？",
+     "Nǐ jǐ diǎn shàngbān?",
+     "Mấy giờ bạn đi làm?"
+    ]
+   ],
+   "tags": "công sở"
+  },
+  {
+   "hanzi": "下班",
+   "pinyin": "xiàbān",
+   "hanviet": "hạ ban",
+   "nghia": "tan làm, hết ca",
+   "tuloai": "động từ",
+   "phantich": "下 (xià – hạ: xuống, kết thúc) + 班 (bān – ban: ca làm)",
+   "meonho": "\"Xuống\" ca → tan làm. Ngược với 上班.",
+   "vidu": [
+    [
+     "我六点下班。",
+     "Wǒ liù diǎn xiàbān.",
+     "Tôi tan làm lúc sáu giờ."
+    ]
+   ],
+   "tags": "công sở"
+  },
+  {
+   "hanzi": "电脑",
+   "pinyin": "diànnǎo",
+   "hanviet": "điện não",
+   "nghia": "máy tính",
+   "tuloai": "danh từ",
+   "phantich": "电 (diàn – điện: điện) + 脑 (nǎo – não: bộ não)",
+   "meonho": "\"Bộ não\" chạy bằng \"điện\" → máy tính.",
+   "vidu": [
+    [
+     "我的电脑坏了。",
+     "Wǒ de diànnǎo huài le.",
+     "Máy tính của tôi hỏng rồi."
+    ]
+   ],
+   "tags": "công sở"
+  },
+  {
+   "hanzi": "手机",
+   "pinyin": "shǒujī",
+   "hanviet": "thủ cơ",
+   "nghia": "điện thoại di động",
+   "tuloai": "danh từ",
+   "phantich": "手 (shǒu – thủ: tay) + 机 (jī – cơ: máy)",
+   "meonho": "\"Máy\" cầm trên \"tay\" → điện thoại.",
+   "vidu": [
+    [
+     "我的手机没电了。",
+     "Wǒ de shǒujī méi diàn le.",
+     "Điện thoại của tôi hết pin rồi."
+    ]
+   ],
+   "tags": "công sở"
+  },
+  {
+   "hanzi": "开心",
+   "pinyin": "kāixīn",
+   "hanviet": "khai tâm",
+   "nghia": "vui vẻ",
+   "tuloai": "tính từ",
+   "phantich": "开 (kāi – khai: mở) + 心 (xīn – tâm: trái tim)",
+   "meonho": "Trái tim \"mở\" ra → vui vẻ.",
+   "vidu": [
+    [
+     "今天我很开心。",
+     "Jīntiān wǒ hěn kāixīn.",
+     "Hôm nay tôi rất vui."
+    ]
+   ],
+   "tags": "cảm xúc"
+  },
+  {
+   "hanzi": "累",
+   "pinyin": "lèi",
+   "hanviet": "lụy",
+   "nghia": "mệt",
+   "tuloai": "tính từ",
+   "phantich": "田 (ruộng) + 糸 (sợi tơ)",
+   "meonho": "Làm \"ruộng\" và kéo \"tơ\" cả ngày → mệt.",
+   "vidu": [
+    [
+     "我今天很累。",
+     "Wǒ jīntiān hěn lèi.",
+     "Hôm nay tôi rất mệt."
+    ]
+   ],
+   "tags": "cảm xúc"
+  },
+  {
+   "hanzi": "睡觉",
+   "pinyin": "shuìjiào",
+   "hanviet": "thụy giác",
+   "nghia": "đi ngủ",
+   "tuloai": "động từ",
+   "phantich": "睡 = 目 (mắt) + 垂 (rủ xuống) · 觉 (jiào – giác: giấc)",
+   "meonho": "\"Mắt\" rủ xuống → ngủ.",
+   "vidu": [
+    [
+     "我想睡觉。",
+     "Wǒ xiǎng shuìjiào.",
+     "Tôi muốn đi ngủ."
+    ]
+   ],
+   "tags": "sinh hoạt"
+  },
+  {
+   "hanzi": "钱",
+   "pinyin": "qián",
+   "hanviet": "tiền",
+   "nghia": "tiền",
+   "tuloai": "danh từ",
+   "phantich": "钅(bộ kim: kim loại) + 戋",
+   "meonho": "Ngày xưa tiền làm bằng \"kim loại\".",
+   "vidu": [
+    [
+     "这个多少钱？",
+     "Zhège duōshao qián?",
+     "Cái này bao nhiêu tiền?"
+    ]
+   ],
+   "tags": "mua sắm"
+  },
+  {
+   "hanzi": "喜欢",
+   "pinyin": "xǐhuan",
+   "hanviet": "hỷ hoan",
+   "nghia": "thích",
+   "tuloai": "động từ",
+   "phantich": "喜 (xǐ – hỷ: vui) + 欢 (huān – hoan: vui mừng)",
+   "meonho": "Vui + mừng → thích.",
+   "vidu": [
+    [
+     "我喜欢学习汉语。",
+     "Wǒ xǐhuan xuéxí Hànyǔ.",
+     "Tôi thích học tiếng Trung."
+    ]
+   ],
+   "tags": "cảm xúc"
+  },
+  {
+   "hanzi": "加油",
+   "pinyin": "jiāyóu",
+   "hanviet": "gia du",
+   "nghia": "cố lên!",
+   "tuloai": "câu cổ vũ",
+   "phantich": "加 (jiā – gia: thêm) + 油 (yóu – du: dầu)",
+   "meonho": "\"Đổ thêm dầu\" cho máy chạy tiếp → cố lên!",
+   "vidu": [
+    [
+     "明天考试，加油！",
+     "Míngtiān kǎoshì, jiāyóu!",
+     "Mai thi rồi, cố lên!"
+    ]
+   ],
+   "tags": "giao tiếp"
+  },
+  {
+   "hanzi": "躺平",
+   "pinyin": "tǎngpíng",
+   "hanviet": "thảng bình",
+   "nghia": "(lóng) \"nằm thẳng\": buông xuôi, không cố gắng nữa",
+   "tuloai": "động từ (từ lóng mạng)",
+   "phantich": "躺 (tǎng – thảng: nằm) + 平 (píng – bình: phẳng)",
+   "meonho": "Nằm phẳng ra giường mặc kệ đời. Rất hay gặp trong meme.",
+   "vidu": [
+    [
+     "工作太累了，我想躺平。",
+     "Gōngzuò tài lèi le, wǒ xiǎng tǎngpíng.",
+     "Công việc mệt quá, tôi muốn buông xuôi."
+    ]
+   ],
+   "tags": "từ lóng"
+  },
+  {
+   "hanzi": "吃瓜",
+   "pinyin": "chī guā",
+   "hanviet": "ngật qua",
+   "nghia": "(lóng) \"ăn dưa\": hóng chuyện, đứng xem drama",
+   "tuloai": "động từ (từ lóng mạng)",
+   "phantich": "吃 (chī – ngật: ăn) + 瓜 (guā – qua: dưa)",
+   "meonho": "Vừa ăn dưa vừa xem người khác cãi nhau. Meme quen thuộc: 吃瓜群众 (quần chúng hóng chuyện).",
+   "vidu": [
+    [
+     "我只是来吃瓜的。",
+     "Wǒ zhǐshì lái chī guā de.",
+     "Tôi chỉ đến hóng chuyện thôi."
+    ]
+   ],
+   "tags": "từ lóng"
+  }
+ ]
 }
