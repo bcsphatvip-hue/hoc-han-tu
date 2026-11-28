@@ -167,6 +167,13 @@ function pickFile(accept) {
 
 
 
+/* Tìm meme cho từ (mở trang tìm ảnh, app không lưu ảnh) */
+function memeLinks(h) {
+  const q = encodeURIComponent(h + ' 表情包');
+  return {baidu: `https://image.baidu.com/search/index?tn=baiduimage&word=${q}`,
+          google: `https://www.google.com/search?tbm=isch&q=${q}`};
+}
+
 /* ---------- Nhập dữ liệu ---------- */
 const ALIASES = {
   hanzi: ['hanzi', 'chuhan', 'tu', 'word', 'front', 'chinese', '汉字', '词', '词语', 'tuvung', 'mattruoc'],
@@ -1281,7 +1288,7 @@ function backHtml(c, d) {
     ${CH.map.size && chars.some(ch => CH.map.has(ch)) ? `<div class="sect"><h3>Bộ thủ, cấu tạo</h3>${[...new Set(chars)].map(charLine).join('')}</div>` : ''}
     ${c.meonho ? `<div class="sect"><h3>Mẹo nhớ</h3><div class="txt">${esc(c.meonho)}</div></div>` : ''}
     ${c.vidu.length ? `<div class="sect"><h3>Ví dụ</h3>${c.vidu.map(e => exRow(e.zh, e.py, e.vi)).join('')}</div>` : ''}
-    <div class="sect btns"><button class="btn sm ghost" data-w="${esc(c.hanzi)}">${icon('dict')}Từ điển</button></div>
+    <div class="sect btns"><button class="btn sm ghost" data-w="${esc(c.hanzi)}">${icon('dict')}Từ điển</button><button class="btn sm ghost" id="memeCur">${icon('image')}Tìm meme</button></div>
   </div>`;
 }
 const fmtClock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -1344,6 +1351,7 @@ function drawCard() {
   returnHook = () => go('study', {card: id, dir: d, revealed: true});
   bindCommon(el);
   if (shown) mountStrokes(el, 88);
+  $('#memeCur') && ($('#memeCur').onclick = e => { e.stopPropagation(); window.open(memeLinks(cur.hanzi).baidu, '_blank'); });
 }
 function drawAnswers() {
   const box = $('#answers'); if (!box) return;
