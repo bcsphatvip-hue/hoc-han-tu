@@ -1,8 +1,8 @@
 // Lưu app vào máy để chạy offline
-const CACHE = 'hanzi-v13';
+const CACHE = 'hanzi-v14';
 const DATA = 'hanzi-data-v1';   // từ điển + file phát âm: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'content-grammar.js', 'manifest.webmanifest', 'sample-deck.json',
-  'data/audio.txt', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+  'data/audio.txt', 'lib/hanzi-writer.min.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
@@ -27,6 +27,6 @@ self.addEventListener('fetch', e => {
     fetch(e.request, {cache: 'no-cache'}).then(r => {   // luôn hỏi lại máy chủ, bỏ qua bộ nhớ tạm của trình duyệt
       if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return r;
-    }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || caches.match('index.html')))
+    }).catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
 });

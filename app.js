@@ -830,7 +830,8 @@ function loadHW() {
   if (HWP) return HWP;
   HWP = new Promise((ok, fail) => {
     const s = document.createElement('script'); s.src = 'lib/hanzi-writer.min.js';
-    s.onload = () => ok(window.HanziWriter); s.onerror = () => { HWP = null; fail(new Error('hw')); };
+    s.onload = () => window.HanziWriter ? ok(window.HanziWriter) : (HWP = null, fail(new Error('hw')));
+    s.onerror = () => { HWP = null; fail(new Error('hw')); };
     document.head.appendChild(s);
   });
   return HWP;
@@ -983,7 +984,7 @@ function renderHome() {
   <div class="group">
     <button class="rowi" data-to="path">${icon('path')}<div class="grow"><div class="t">Lộ trình HSK 2025</div><div class="s">Học theo cấp, chủ đề và bài nhỏ</div></div>${icon('chevron', 'chev')}</button>
     <button class="rowi" data-to="list">${icon('cards')}<div class="grow"><div class="t">Từ vựng</div><div class="s">${fmtNum(cards.length)} từ · ${mature} đã thuộc</div></div>${icon('chevron', 'chev')}</button>
-    <button class="rowi" data-to="grammar">${icon('book')}<div class="grow"><div class="t">Ngữ pháp</div><div class="s">${doneCount('g:', GRAMMAR)}/${GRAMMAR.length} bài HSK 1–3</div></div>${icon('chevron', 'chev')}</button>
+    <button class="rowi" data-to="grammar">${icon('book')}<div class="grow"><div class="t">Ngữ pháp</div><div class="s">${doneCount('g:', GRAMMAR)}/${GRAMMAR.length} bài HSK 1–4</div></div>${icon('chevron', 'chev')}</button>
     <button class="rowi" data-to="import">${icon('import')}<div class="grow"><div class="t">Nhập từ vựng</div><div class="s">Excel, Word, CSV, TXT, Anki</div></div>${icon('chevron', 'chev')}</button>
   </div>
   ${installHint()}`;
@@ -1206,17 +1207,31 @@ async function saveProg(key, pct) { PROG[key] = Math.max(PROG[key] || 0, pct); a
 
 function renderGrammarList() {
   setTitle('Ngữ pháp'); returnHook = null;
-  view().innerHTML = `<p class="muted small" style="margin:4px 4px 0">Học lần lượt từ trên xuống. Mỗi bài gồm công thức, giải thích, ví dụ có phát âm và 2 câu luyện tập.</p>` +
-    [1, 2, 3].map(l => `<div class="label">HSK ${l}</div><div class="group">${GRAMMAR.filter(g => g.lv === l).map(g => {
-      const p = PROG['g:' + g.id];
-      return `<button class="rowi" data-id="${g.id}"><div class="grow"><div class="t">${esc(g.t)}</div><div class="s hz">${esc(g.f)}</div></div>
-        <span class="end">${p === 100 ? icon('check') : p != null ? p + '%' : ''}</span>${icon('chevron', 'chev')}</button>`;
-    }).join('')}</div>`).join('');
+  const levels = [...new Set(GRAMMAR.map(g => g.lv))].sort();
+  const row = g => {
+    const p = PROG['g:' + g.id];
+    return `<button class="rowi" data-id="${g.id}"><div class="grow"><div class="t">${esc(g.t)}</div><div class="s hz">${esc(g.f)}</div></div>
+      <span class="end">${p === 100 ? icon('check') : p != null ? p + '%' : ''}</span>${icon('chevron', 'chev')}</button>`;
+  };
+  view().innerHTML = `<p class="muted small" style="margin:4px 4px 0">${GRAMMAR.length} điểm ngữ pháp HSK ${levels[0]}–${levels[levels.length - 1]}, chia theo nhóm. Mỗi bài gồm công thức, giải thích, ví dụ có phát âm và câu luyện tập.</p>` +
+    levels.map(l => {
+      const list = GRAMMAR.filter(g => g.lv === l), cats = [...new Set(list.map(g => g.c))];
+      const done = list.filter(g => PROG['g:' + g.id] === 100).length, mix = PROG['gl:' + l];
+      return `<div class="label">HSK ${l} · ${done}/${list.length} bài</div>
+        <div class="group"><button class="rowi" data-mix="${l}">${icon('edit')}<div class="grow"><div class="t">Luyện tổng hợp HSK ${l}</div><div class="s">${Math.min(15, list.reduce((n, g) => n + g.q.length, 0))} câu ngẫu nhiên từ mọi bài của cấp này</div></div>
+          <span class="end">${mix != null ? mix + '%' : ''}</span>${icon('chevron', 'chev')}</button></div>` +
+        cats.map(c => `<div class="sublabel">${esc(c)}</div><div class="group">${list.filter(g => g.c === c).map(row).join('')}</div>`).join('');
+    }).join('');
   view().querySelectorAll('[data-id]').forEach(el => el.onclick = () => go('gram', {id: el.dataset.id}));
+  view().querySelectorAll('[data-mix]').forEach(el => el.onclick = () => {
+    const l = +el.dataset.mix, qs = shuffle(GRAMMAR.filter(g => g.lv === l).flatMap(g => g.q)).slice(0, 15);
+    startQuiz({title: `Tổng hợp HSK ${l}`, qs, key: 'gl:' + l, back: () => go('grammar')});
+  });
 }
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function renderGrammar(opts) {
   const id = opts.id, i = GRAMMAR.findIndex(g => g.id === id), g = GRAMMAR[i];
-  setTitle(`HSK ${g.lv}`);
+  setTitle(`HSK ${g.lv} · ${g.c}`);
   view().innerHTML = `<div class="panel"><h2>${esc(g.t)}</h2>
       <div class="formula hz">${esc(g.f)}</div>
       <p style="margin:0">${esc(g.x)}</p></div>
@@ -1230,7 +1245,10 @@ function renderGrammar(opts) {
   $('#next') && ($('#next').onclick = () => go('gram', {id: GRAMMAR[i + 1].id}));
 }
 let QZ = null;
-function startQuiz(cfg) { QZ = {...cfg, i: 0, right: 0, wrong: [], answered: false}; go('quiz', {back: cfg.back}); }
+function startQuiz(cfg) {
+  const qs = cfg.qs.map(q => { const ord = shuffle(q.o.map((_, k) => k)); return {...q, o: ord.map(k => q.o[k]), a: ord.indexOf(q.a)}; });
+  QZ = {...cfg, qs, i: 0, right: 0, wrong: [], answered: false}; go('quiz', {back: cfg.back});
+}
 function renderQuiz() {
   const z = QZ; setTitle('Luyện tập');
   if (z.i >= z.qs.length) {
@@ -1239,7 +1257,7 @@ function renderQuiz() {
       <h2>Đúng ${z.right}/${z.qs.length} câu</h2><p class="muted">${pct === 100 ? 'Bạn đã nắm vững điểm ngữ pháp này.' : 'Xem lại đáp án bên dưới rồi làm lại nhé.'}</p></div>
       ${z.wrong.length ? `<div class="group">${z.wrong.map(q => `<div class="rowi" style="cursor:default;align-items:flex-start"><div class="grow"><div class="t hz">${esc(q.q)}</div><div class="s" style="white-space:normal">Đáp án: <b>${esc(q.o[q.a])}</b>. ${esc(q.e)}</div></div></div>`).join('')}</div>` : ''}
       <div class="btns"><button class="btn" id="again">${icon('reset')}Làm lại</button><button class="btn primary" id="fin">Xong</button></div>`;
-    $('#again').onclick = () => startQuiz(z); $('#fin').onclick = () => z.back();
+    $('#again').onclick = () => startQuiz(z.key.startsWith('gl:') ? {...z, qs: shuffle(GRAMMAR.filter(g => g.lv === +z.key.slice(3)).flatMap(g => g.q)).slice(0, 15)} : z); $('#fin').onclick = () => z.back();
     return;
   }
   const q = z.qs[z.i]; z.answered = false;
