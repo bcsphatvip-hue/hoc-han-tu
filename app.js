@@ -29,7 +29,7 @@ const DB = {
 
 const DEFAULTS = {
   newPerDay: 20, maxReviews: 200, steps: '1 10', relearnSteps: '10', gradIvl: 1, easyIvl: 4,
-  front: 'hanzi', imgFront: true, autoSpeak: true, remindTime: '20:00', toneColor: true, dirVH: false, dirAu: false,
+  front: 'hanzi', imgFront: true, autoSpeak: true, remindTime: '20:00', toneColor: true, hzFont: 'kai', dirVH: false, dirAu: false,
   vacation: null, vacations: [], lastBackup: 0, firstUse: 0,
   humanVoice: true, voice: '', rate: 0.85, theme: 'dark',
 };
@@ -1558,7 +1558,13 @@ function renderImport() {
 }
 
 /* ---------- Cài đặt ---------- */
+function applyFont() {
+  const f = S.hzFont || 'kai';
+  document.documentElement.dataset.hzfont = f;
+  if (f === 'kai' && !$('#kaiCss')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="kaiCss" href="fonts/kai.css">');
+}
 function applyTheme() {
+  applyFont();
   const t = S.theme === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (S.theme || 'dark');
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#f5f5f7' : '#000000';
@@ -1626,6 +1632,9 @@ function renderSettings() {
 
   <div class="label">Giao diện</div>
   <div class="group">${seg('theme', 'Màu nền', [['dark', 'Tối'], ['light', 'Sáng'], ['auto', 'Theo máy']])}
+    <div class="field col"><span>Font chữ Hán</span>
+      <div class="fontpick">${[['kai', 'HHT Kai', 'Viết tay chuẩn', 'Nét như chữ viết tay, dễ học cách viết'], ['sans', 'HHT Sans', 'Hiện đại', 'Nét đều, gọn, giống sách in'], ['system', '', 'Của máy', 'Font có sẵn trên thiết bị']].map(([v, fam, name, sub]) =>
+        `<button data-font="${v}" class="${(S.hzFont || 'kai') === v ? 'on' : ''}"><b style="font-family:${fam ? `'${fam}', ` : ''}var(--hz-sys)">汉字</b><span>${name}</span><small>${sub}</small></button>`).join('')}</div></div>
     ${sw('toneColor', 'Tô màu theo thanh điệu', '<span class="t1">thanh 1</span> · <span class="t2">thanh 2</span> · <span class="t3">thanh 3</span> · <span class="t4">thanh 4</span> · <span class="t5">thanh nhẹ</span>')}</div>
 
   <div class="label">Nâng cao (giống Anki)</div>
@@ -1650,10 +1659,16 @@ function renderSettings() {
     <p><b>Âm Hán Việt:</b> Hán Việt tự điển của Thiều Chửu, bản số hóa của dự án catusf/tudien (CC0).</p>
     <p><b>Giọng đọc người thật:</b> dự án audio-cmn (Hugo Lopez), giọng Yue Tan, giấy phép CC BY-SA.</p>
     <p><b>Cấu tạo chữ, bộ thủ:</b> dữ liệu Make Me a Hanzi (Shaunak Kishore, từ Unihan và CJKlib), giấy phép LGPL v3. Tên 214 bộ thủ theo cách gọi Hán Việt thông dụng.</p>
+    <p><b>Font chữ Hán:</b> LXGW WenKai GB Screen (LXGW) và Noto Sans SC (Google, Adobe), giấy phép SIL Open Font License 1.1.</p>
     <p><b>Lộ trình HSK 2025:</b> danh sách từ theo đề cương HSK 3.0, chia chủ đề dựa trên Từ lâm đồng nghĩa (同义词词林扩展版).</p>
   </div>
   <p class="center small dim">Học Hán Tự · bản 4 · chạy offline</p>`;
   fillVoiceSelect();
+  view().querySelectorAll('[data-font]').forEach(b => b.onclick = async () => {
+    S.hzFont = b.dataset.font; applyFont(); await DB.set('settings', S);
+    view().querySelectorAll('[data-font]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  if (!$('#kaiCss')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="kaiCss" href="fonts/kai.css">');   // để xem trước
   $('#vac').onchange = async e => { await setVacation(e.target.checked); toast(e.target.checked ? 'Đã bật nghỉ phép' : 'Đã tắt nghỉ phép, lịch ôn đã được lùi lại'); renderSettings(); };
   (async () => {
     const el = $('#persist'); let p = false;
