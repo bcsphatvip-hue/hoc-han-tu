@@ -29,7 +29,8 @@ const DB = {
 
 const DEFAULTS = {
   newPerDay: 20, maxReviews: 200, steps: '1 10', relearnSteps: '10', gradIvl: 1, easyIvl: 4,
-  front: 'hanzi', imgFront: true, autoSpeak: true, remindTime: '20:00',
+  front: 'hanzi', imgFront: true, autoSpeak: true, remindTime: '20:00', toneColor: true, dirVH: false, dirAu: false,
+  vacation: null, vacations: [], lastBackup: 0, firstUse: 0,
   humanVoice: true, voice: '', rate: 0.85, theme: 'dark',
 };
 let S = {...DEFAULTS};          // cài đặt
@@ -38,7 +39,7 @@ let day = {day: 0, newDone: 0, revDone: 0};
 
 /* ---------- Thời gian: ngày mới bắt đầu lúc 4 giờ sáng như Anki ---------- */
 const MIN = 60e3, DAY = 864e5;
-function today() { const d = new Date(Date.now() - 4 * 3600e3); return Math.floor((d - d.getTimezoneOffset() * MIN) / DAY); }
+function today(now = Date.now()) { const d = new Date(now - 4 * 3600e3); return Math.floor((d - d.getTimezoneOffset() * MIN) / DAY); }
 function stepsOf(str) { return String(str).split(/[\s,]+/).map(Number).filter(n => n > 0); }
 
 /* ---------- Thuật toán ôn tập (SM-2 như Anki) ----------
@@ -97,37 +98,53 @@ function fmtDays(d) {
   return `${(d / 365).toFixed(1).replace('.0', '')} năm`;
 }
 
-/* ---------- Hàng đợi học hôm nay ---------- */
+/* ---------- Hàng đợi học hôm nay ----------
+   Mỗi từ có thể ôn theo 3 chiều, mỗi chiều có lịch riêng:
+   hv = nhìn chữ Hán nhớ nghĩa (chiều chính, c.srs) · vh = nhìn nghĩa nhớ chữ Hán · au = nghe nhớ nghĩa.
+   Chiều phụ chỉ mở khi từ đã qua giai đoạn học (thuộc lần đầu). */
+const DIR_NAME = {hv: 'Hán → Việt', vh: 'Việt → Hán', au: 'Nghe → nghĩa'};
+const getSrs = (c, d) => d === 'hv' ? c.srs : (c.srs2 && c.srs2[d]) || newSrs();
+function setSrs(c, d, s) { if (d === 'hv') c.srs = s; else { c.srs2 = {...(c.srs2 || {}), [d]: s}; } }
+const dirsOn = () => ['hv', ...(S.dirVH ? ['vh'] : []), ...(S.dirAu ? ['au'] : [])];
+
 async function loadDay() {
   const d = await DB.get('day'); const t = today();
-  day = d && d.day === t ? d : {day: t, newDone: 0, revDone: 0};
+  day = d && d.day === t ? {newDirDone: 0, ...d} : {day: t, newDone: 0, revDone: 0, newDirDone: 0};
 }
 function queues(now = Date.now()) {
-  const learn = [], learnLater = [], rev = [], neu = [];
-  const t = today();
-  for (const c of cards) {
-    const s = c.srs;
-    if (s.type === 1 || s.type === 3) (s.due <= now ? learn : learnLater).push(c);
-    else if (s.type === 2 && s.due <= t) rev.push(c);
-    else if (s.type === 0) neu.push(c);
+  const learn = [], learnLater = [], rev = [], neu = [], neu2 = [];
+  const t = today(), dirs = dirsOn();
+  const pool = focus ? cards.filter(c => focus.set.has(c.hanzi)) : cards;
+  for (const c of pool) for (const d of dirs) {
+    if (d !== 'hv' && c.srs.type !== 2) continue;
+    const s = getSrs(c, d), it = {c, d, s};
+    if (s.type === 1 || s.type === 3) (s.due <= now ? learn : learnLater).push(it);
+    else if (s.type === 2 && s.due <= t) rev.push(it);
+    else if (s.type === 0) (d === 'hv' ? neu : neu2).push(it);
   }
-  learn.sort((a, b) => a.srs.due - b.srs.due);
-  learnLater.sort((a, b) => a.srs.due - b.srs.due);
-  rev.sort((a, b) => a.srs.due - b.srs.due);
-  neu.sort((a, b) => a.order - b.order);
+  learn.sort((a, b) => a.s.due - b.s.due);
+  learnLater.sort((a, b) => a.s.due - b.s.due);
+  rev.sort((a, b) => a.s.due - b.s.due);
+  neu.sort((a, b) => a.c.order - b.c.order);
+  neu2.sort((a, b) => a.c.order - b.c.order);
   const revLeft = Math.max(0, S.maxReviews - day.revDone);
-  const newLeft = Math.max(0, S.newPerDay - day.newDone);
-  return {learn, learnLater, rev: rev.slice(0, revLeft), neu: neu.slice(0, newLeft), totalNew: neu.length};
+  const newLeft = focus ? Infinity : Math.max(0, S.newPerDay - day.newDone);   // học theo bài: không giới hạn từ mới
+  const new2Left = focus ? Infinity : Math.max(0, S.newPerDay - (day.newDirDone || 0));
+  return {learn, learnLater, rev: rev.slice(0, revLeft), neu: neu.slice(0, newLeft).concat(neu2.slice(0, new2Left)), totalNew: neu.length};
 }
-function nextCard() {
+/* Chọn thẻ tiếp theo. timed: buổi học theo phút thì ôn thẻ đến hạn trước rồi mới tới từ mới.
+   avoid: tránh hiện lại ngay cùng một từ (ở chiều khác) nếu còn lựa chọn khác. */
+function nextCard(timed = false, avoid = null) {
   const q = queues();
-  if (q.learn.length) return q.learn[0];
+  const pick = list => list.find(x => x.c.id !== avoid) || list[0];
+  if (q.learn.length) return pick(q.learn);
+  if (timed && q.rev.length) return pick(q.rev);
   // Xen kẽ: cứ 3 thẻ ôn thì có 1 thẻ mới
-  if (q.rev.length && q.neu.length) return (day.revDone + day.newDone) % 4 === 3 ? q.neu[0] : q.rev[0];
-  if (q.rev.length) return q.rev[0];
-  if (q.neu.length) return q.neu[0];
+  if (q.rev.length && q.neu.length) return (day.revDone + day.newDone) % 4 === 3 ? pick(q.neu) : pick(q.rev);
+  if (q.rev.length) return pick(q.rev);
+  if (q.neu.length) return pick(q.neu);
   // Hết thẻ khác: cho học trước thẻ đang học nếu chỉ còn dưới 20 phút
-  if (q.learnLater.length && q.learnLater[0].srs.due - Date.now() < 20 * MIN) return q.learnLater[0];
+  if (q.learnLater.length && q.learnLater[0].s.due - Date.now() < 20 * MIN) return q.learnLater[0];
   return null;
 }
 function updateBadge() {
@@ -184,6 +201,7 @@ const ALIASES = {
   tags: ['tags', 'tag', 'chude', 'nhan'],
   hsk: ['hskcap', 'hsk', 'caphsk', 'capdo', 'level'],
   chude: ['chudelon', 'topic', 'chudechinh'],
+  bai: ['baihoc', 'lesson'],
 };
 const FIELDS = Object.keys(ALIASES);
 const norm = s => String(s).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[\s_\-]/g, '');
@@ -240,9 +258,9 @@ function recordToCard(o) {
     hanzi: (o.hanzi || o.front || '').trim(), pinyin: o.pinyin || '', hanviet: o.hanviet || '', nghia: o.nghia || o.meaning || '',
     tuloai: o.tuloai || '', phantich: o.phantich || '', meonho: o.meonho || '', vidu: parseExamples(o.vidu),
     emoji: o.emoji || '', image: o.image || o.anh || '', tags: o.tags || '',
-    hsk: String(o.hsk || '').trim().replace(/^hsk\s*/i, 'HSK'), chude: String(o.chude || '').trim(),
+    hsk: String(o.hsk || '').trim().replace(/^hsk\s*/i, 'HSK'), chude: String(o.chude || '').trim(), bai: String(o.bai || '').trim(),
   };
-  if (o.srs) c.srs = o.srs; if (o.id) c.id = o.id; if (o.order != null) c.order = o.order;
+  if (o.srs) c.srs = o.srs; if (o.srs2) c.srs2 = o.srs2; if (o.id) c.id = o.id; if (o.order != null) c.order = o.order;
   return c;
 }
 
@@ -254,9 +272,10 @@ async function importRecords(recs, keepProgress = false) {
     const n = recordToCard(r); if (!/\p{Script=Han}/u.test(n.hanzi)) continue;
     const old = byHanzi.get(n.hanzi);
     if (old) {
-      for (const k of ['pinyin', 'hanviet', 'nghia', 'tuloai', 'phantich', 'meonho', 'emoji', 'image', 'tags', 'hsk', 'chude']) if (n[k]) old[k] = n[k];
+      for (const k of ['pinyin', 'hanviet', 'nghia', 'tuloai', 'phantich', 'meonho', 'emoji', 'image', 'tags', 'hsk', 'chude', 'bai']) if (n[k]) old[k] = n[k];
       if (n.vidu.length) old.vidu = n.vidu;
       if (keepProgress && n.srs) old.srs = n.srs;
+      if (keepProgress && n.srs2) old.srs2 = n.srs2;
       changed.push(old); updated++;
     } else {
       const c = {...n, id: (keepProgress && n.id) || uid(), order: ++maxOrder, srs: (keepProgress && n.srs) || newSrs(), added: Date.now()};
@@ -393,6 +412,10 @@ const ICONS = {
   device: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
   dict: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5z"/><path d="M9 8h6M9 12h4"/>',
   wave: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/>',
+  path: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16"/>',
+  flame: '<path d="M12 3.5c.6 3 4.5 5.2 4.5 9.7a4.5 4.5 0 0 1-9 0c0-2 1-3.4 2-4.3.3 1.5 1 2.4 1.9 2.8-.2-2.8.1-5.6.6-8.2z"/>',
+  timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M9.5 3h5M18.5 7l1.2-1.2"/>',
+  shield: '<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
 };
 const icon = (n, cls = '') => `<svg class="ic${n === 'play' ? ' fill' : ''}${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 function paintIcons(root = document) {
@@ -493,7 +516,7 @@ function mainEntries(w) {
   return e;
 }
 const sensesOf = i => D.d[i].split('/').map(s => s.trim()).filter(Boolean);
-const isClassifier = s => /^Lượng từ/.test(s) || /^[\p{Script=Han}]+ \([^)]+\)(, ?[\p{Script=Han}]+ \([^)]+\))*$/u.test(s);
+const isClassifier = s => /^Lượng từ/.test(s) || /^([\p{Script=Han}]+ ?\([^)]+\)[,、 ]*)+$/u.test(s);
 const joinPy = p => p.replace(/\s+/g, '');
 
 function rankOf(i, deck) {
@@ -605,11 +628,256 @@ function fillFromDict(c) {
   return ch;
 }
 
+/* ---------- Thanh điệu: tô màu pinyin và chữ Hán ---------- */
+const TONE_MARK = {};
+'āáǎà a|ēéěè e|īíǐì i|ōóǒò o|ūúǔù u|ǖǘǚǜ ü'.split('|').forEach(g => {
+  const [m, b] = g.split(' ');
+  [...m].forEach((ch, i) => { TONE_MARK[ch] = [b, i + 1]; TONE_MARK[ch.toUpperCase()] = [b, i + 1]; });
+});
+const PY_SET = new Set();
+{
+  const fin = 'a o e ai ei ao ou an en ang eng ong er i ia ie iao iu ian in iang ing iong u ua uo uai ui uan un uang ueng ü üe üan ün ue ve van'.split(' ');
+  const ini = ['', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'zh', 'ch', 'sh', 'r', 'z', 'c', 's', 'y', 'w'];
+  ini.forEach(i => fin.forEach(f => PY_SET.add(i + f)));
+}
+/* Tách pinyin thành âm tiết: [{x: chữ gốc, tone: 1–5}] hoặc {x} cho phần không phải âm tiết */
+function pyTokens(py) {
+  const ch = [...String(py || '').normalize('NFC')];
+  const base = ch.map(c => (TONE_MARK[c] ? TONE_MARK[c][0] : c.toLowerCase().replace('v', 'ü')));
+  const out = []; let i = 0, anyTone = false;
+  while (i < ch.length) {
+    if (!/[a-zü]/.test(base[i])) { out.push({x: ch[i]}); i++; continue; }
+    let j = i; while (j < ch.length && /[a-zü]/.test(base[j])) j++;
+    // Quy hoạch động: ít âm tiết nhất
+    const n = j - i, best = Array(n + 1).fill(Infinity), from = Array(n + 1).fill(-1); best[0] = 0;
+    for (let a = 0; a < n; a++) if (best[a] < Infinity) for (let L = 1; L <= 6 && a + L <= n; L++) {
+      const syl = base.slice(i + a, i + a + L).join('');
+      const cost = PY_SET.has(syl) ? 1 : syl === 'r' && a > 0 ? 3 : Infinity;
+      if (best[a] + cost < best[a + L]) { best[a + L] = best[a] + cost; from[a + L] = a; }
+    }
+    if (best[n] === Infinity) { out.push({x: ch.slice(i, j).join('')}); i = j; continue; }
+    const cuts = []; for (let k = n; k > 0; k = from[k]) cuts.unshift([from[k], k]);
+    const digit = /^[1-5]$/.test(ch[j] || '') ? +ch[j] : 0;
+    cuts.forEach(([a, b], k) => {
+      const part = ch.slice(i + a, i + b); let tone = 0;
+      for (const c of part) if (TONE_MARK[c]) tone = TONE_MARK[c][1];
+      if (!tone && digit && k === cuts.length - 1) tone = digit;
+      if (tone) anyTone = true;
+      out.push({x: part.join(''), tone: tone || 5, syl: true});
+    });
+    i = j; if (digit) i++;
+  }
+  return anyTone ? out : null;
+}
+function colorPy(py) {
+  if (!S.toneColor || !py) return esc(py);
+  const t = pyTokens(py); if (!t) return esc(py);
+  return t.map(k => k.syl ? `<span class="t${k.tone}">${esc(k.x)}</span>` : esc(k.x)).join('');
+}
+function tonesFor(h, py) {
+  const t = pyTokens(String(py || '').split('/')[0]); if (!t) return null;
+  let tones = t.filter(k => k.syl).map(k => k.tone);
+  const n = [...h].filter(isHan).length;
+  if (tones.length !== n) { const t2 = t.filter(k => k.syl && k.x !== 'r').map(k => k.tone); if (t2.length === n) tones = t2; else return null; }
+  return tones;
+}
+function colorHanzi(h, py) {
+  if (!S.toneColor) return esc(h);
+  const tones = tonesFor(h, py); if (!tones) return esc(h);
+  let k = 0; return [...h].map(c => isHan(c) ? `<span class="t${tones[k++]}">${esc(c)}</span>` : esc(c)).join('');
+}
+/* Ghi chú biến điệu: 不, 一 và hai thanh 3 liền nhau */
+function sandhiNotes(h, py) {
+  const t = tonesFor(h, py); if (!t) return [];
+  const ch = [...h].filter(isHan), out = [];
+  for (let i = 0; i < ch.length - 1; i++) {
+    const nx = t[i + 1];
+    if (ch[i] === '不' && t[i] === 4 && nx === 4) out.push('不 đứng trước thanh 4 thì đọc thành bú (thanh 2).');
+    if (ch[i] === '一' && t[i] === 1 && nx && nx <= 4) out.push(nx === 4 ? '一 đứng trước thanh 4 thì đọc thành yí (thanh 2).' : '一 đứng trước thanh 1, 2, 3 thì đọc thành yì (thanh 4).');
+    if (t[i] === 3 && nx === 3) out.push(`${ch[i]}${ch[i + 1]}: hai thanh 3 liền nhau thì chữ đầu đọc thành thanh 2.`);
+  }
+  return [...new Set(out)];
+}
+
+/* ---------- Chuỗi ngày học, đóng băng chuỗi, nghỉ phép ---------- */
+let LOG = {};   // số lượt học theo ngày: {ngày: số lượt}
+async function logStudy(d, delta) { LOG[d] = Math.max(0, (LOG[d] || 0) + delta); if (!LOG[d]) delete LOG[d]; await DB.set('log', LOG); }
+const monthOf = d => { const x = new Date(d * DAY); return x.getUTCFullYear() * 12 + x.getUTCMonth(); };
+const fmtDate = d => { const x = new Date(d * DAY); return `${x.getUTCDate()}/${x.getUTCMonth() + 1}/${x.getUTCFullYear()}`; };
+const inVacation = d => (S.vacations || []).some(([a, b]) => d >= a && d <= b) || (S.vacation != null && d >= S.vacation);
+const FREEZE_PER_MONTH = 2;
+function streakInfo() {
+  const t = today(), used = {}; let n = 0, pending = [];
+  const keys = Object.keys(LOG).map(Number), first = keys.length ? Math.min(...keys) : t;
+  for (let d = LOG[t] > 0 ? t : t - 1; d >= first; d--) {
+    if (LOG[d] > 0) { n++; pending.forEach(m => used[m] = (used[m] || 0) + 1); pending = []; continue; }
+    if (inVacation(d)) continue;
+    const m = monthOf(d);
+    if ((used[m] || 0) + pending.filter(x => x === m).length < FREEZE_PER_MONTH) { pending.push(m); continue; }
+    break;
+  }
+  return {n, left: Math.max(0, FREEZE_PER_MONTH - (used[monthOf(t)] || 0)), todayDone: LOG[t] > 0};
+}
+function heatHtml() {
+  const t = today(), wk = (t + 3) % 7;          // 0 = thứ Hai
+  const end = t + 6 - wk, start = end - 7 * 17 + 1;
+  const lv = n => !n ? 0 : n < 10 ? 1 : n < 30 ? 2 : n < 60 ? 3 : 4;
+  let h = '';
+  for (let d = start; d <= end; d++) {
+    const n = LOG[d] || 0;
+    h += `<i class="${d > t ? 'f' : 'l' + lv(n)}${d === t ? ' now' : ''}" title="${fmtDate(d)}: ${n} lượt"></i>`;
+  }
+  return `<div class="heat">${h}</div><div class="heat-legend"><span>17 tuần qua</span><span>Ít <i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> Nhiều</span></div>`;
+}
+function hskBars() {
+  const lv = new Map();
+  for (const c of cards) if (c.hsk) { const x = lv.get(c.hsk) || [0, 0]; x[1]++; if (c.srs.type === 2) x[0]++; lv.set(c.hsk, x); }
+  if (!lv.size) return '';
+  return `<div class="bars">${[...lv].sort((a, b) => a[0].localeCompare(b[0], 'vi', {numeric: true})).map(([l, [k, n]]) =>
+    `<div class="bar"><span>${esc(l)}</span><div><i style="width:${k / n * 100}%"></i></div><small>${fmtNum(k)}/${fmtNum(n)}</small></div>`).join('')}</div>`;
+}
+async function setVacation(on) {
+  const t = today();
+  if (on) { S.vacation = t; }
+  else if (S.vacation != null) {
+    const delta = t - S.vacation;
+    if (delta > 0) {
+      // Lùi lịch ôn đúng số ngày nghỉ để không bị dồn thẻ
+      for (const c of cards) for (const d of ['hv', 'vh', 'au']) {
+        if (d !== 'hv' && !(c.srs2 && c.srs2[d])) continue;
+        const s = {...getSrs(c, d)};
+        if (s.type === 2) s.due += delta; else if (s.type === 1 || s.type === 3) s.due += delta * DAY; else continue;
+        setSrs(c, d, s);
+      }
+      await DB.putMany(cards);
+      S.vacations = [...(S.vacations || []), [S.vacation, t - 1]];
+    }
+    S.vacation = null;
+  }
+  await DB.set('settings', S);
+}
+
+/* ---------- Sao lưu, bảo vệ dữ liệu ---------- */
+async function exportBackup() {
+  const data = JSON.stringify({app: 'hoc-han-tu', v: 2, at: new Date().toISOString(), settings: S, cards, log: LOG, prog: PROG, hist: HISTW});
+  const name = `hoc-han-tu-sao-luu-${new Date().toISOString().slice(0, 10)}.json`;
+  let shared = false;
+  try {
+    const file = new File([data], name, {type: 'application/json'});
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({files: [file], title: 'Sao lưu Học Hán Tự'}); shared = true;
+    }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  if (!shared) download(name, data, 'application/json');
+  S.lastBackup = Date.now(); await DB.set('settings', S);
+  toast('Đã tạo bản sao lưu. Hãy cất file vào Drive, iCloud hoặc gửi cho chính mình.', 4500);
+}
+async function importBackup() {
+  const f = await pickFile('.json,application/json'); if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!confirm(`Khôi phục ${j.cards?.length || 0} từ? Từ trùng sẽ được ghi đè cả tiến độ học.`)) return;
+    const res = await importRecords(j.cards || [], true);
+    if (j.settings) { S = {...DEFAULTS, ...j.settings}; await DB.set('settings', S); applyTheme(); }
+    if (j.log) { for (const [d, n] of Object.entries(j.log)) LOG[d] = Math.max(LOG[d] || 0, n); await DB.set('log', LOG); }
+    if (j.prog) { for (const [k, v] of Object.entries(j.prog)) PROG[k] = Math.max(PROG[k] || 0, v); await DB.set('prog', PROG); }
+    if (j.hist) { HISTW = [...new Set([...HISTW, ...j.hist])].slice(0, 30); await DB.set('hist', HISTW); }
+    toast(`Đã khôi phục: thêm ${res.added}, cập nhật ${res.updated}`); go('home');
+  } catch (e) { toast('File sao lưu không hợp lệ'); }
+}
+const daysSinceBackup = () => Math.floor((Date.now() - (S.lastBackup || S.firstUse || Date.now())) / DAY);
+const backupDue = () => cards.length >= 5 && daysSinceBackup() >= 7;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+/* ---------- Cấu tạo chữ, bộ thủ (Make Me a Hanzi + 214 bộ Khang Hy) ---------- */
+const CH = {ready: null, map: new Map(), rad: new Map(), hv: new Map()};
+function loadChars() {
+  if (CH.ready) return CH.ready;
+  const get = u => fetch(u).then(r => r.ok ? r.text() : '');
+  CH.ready = Promise.all([get('data/chars.txt'), get('data/bothu.txt'), get('data/hanviet.txt')]).then(([a, b, c]) => {
+    for (const l of a.split('\n')) { if (!l) continue; const [ch, r, dec, t, sem, ph] = l.split('\t'); CH.map.set(ch, {r, dec, t, sem, ph}); }
+    for (const l of b.split('\n')) { if (!l) continue; const [f, n, k, name, mean] = l.split('\t'); CH.rad.set(f, {n: +n, k, name, mean}); }
+    for (const l of c.split('\n')) { const [ch, r] = l.split('\t'); if (r) CH.hv.set(ch, r.trim().split(',')); }
+  }).catch(() => { CH.ready = null; });
+  return CH.ready;
+}
+const IDC = {'⿰': 'trái – phải', '⿱': 'trên – dưới', '⿲': 'trái – giữa – phải', '⿳': 'trên – giữa – dưới', '⿴': 'bao quanh', '⿵': 'bao từ trên',
+  '⿶': 'bao từ dưới', '⿷': 'bao từ trái', '⿸': 'bao trên trái', '⿹': 'bao trên phải', '⿺': 'bao dưới trái', '⿻': 'đan xen'};
+const CTYPE = {h: 'Hình thanh', y: 'Hội ý', t: 'Tượng hình'};
+function compLabel(x) {
+  const r = CH.rad.get(x), hv = (CH.hv.get(x) || [])[0];
+  return hv || (r ? `bộ ${r.name}` : '');
+}
+function charInfo(ch) {
+  const m = CH.map.get(ch); if (!m) return null;
+  const parts = [...(m.dec || '')].filter(x => !IDC[x] && x !== '？');
+  return {ch, rad: m.r, radInfo: CH.rad.get(m.r), layout: IDC[[...(m.dec || '')][0]] || '', parts, type: m.t, sem: m.sem, ph: m.ph};
+}
+/* Một dòng ngắn trên mặt sau thẻ */
+function charLine(ch) {
+  const i = charInfo(ch); if (!i) return '';
+  const bits = [];
+  if (i.radInfo) bits.push(`Bộ <span class="hz">${esc(i.rad)}</span> ${esc(i.radInfo.name)} (${esc(i.radInfo.mean)})`);
+  if (i.parts.length > 1) bits.push(i.parts.map(x => `<span class="hz">${esc(x)}</span>${compLabel(x) ? ` ${esc(compLabel(x))}` : ''}`).join(' + '));
+  if (i.type === 'h' && i.sem && i.ph) bits.push(`<span class="hz">${esc(i.sem)}</span> chỉ nghĩa, <span class="hz">${esc(i.ph)}</span> gợi âm`);
+  if (!bits.length) return '';
+  return `<div class="cl"><a href="#" class="hz" data-w="${esc(ch)}">${esc(ch)}</a><span>${bits.join(' · ')}</span></div>`;
+}
+/* Khối phân tích đầy đủ trên trang tra từ */
+function charPanel(ch) {
+  const i = charInfo(ch); if (!i) return '';
+  const hv = (CH.hv.get(ch) || []).slice(0, 3).join(', ');
+  const ri = i.radInfo;
+  return `<div class="panel cpanel"><div class="cbig hz">${esc(ch)}</div><div class="grow">
+    ${hv ? `<div class="crow"><span>Hán Việt</span><div>${esc(hv)}</div></div>` : ''}
+    ${ri ? `<div class="crow"><span>Bộ thủ</span><div><a href="#" class="hz" data-w="${esc(i.rad)}">${esc(i.rad)}</a> ${esc(ri.name)} · ${esc(ri.mean)}${ri.k !== i.rad ? ` <span class="dim">(dạng của <span class="hz">${esc(ri.k)}</span>)</span>` : ''} <span class="dim">· bộ số ${ri.n}</span></div></div>` : ''}
+    ${i.parts.length > 1 ? `<div class="crow"><span>Cấu tạo</span><div>${i.parts.map(x => `<a href="#" class="hz" data-w="${esc(x)}">${esc(x)}</a>${compLabel(x) ? ` <span class="dim">${esc(compLabel(x))}</span>` : ''}`).join(' + ')}${i.layout ? ` <span class="dim">· ghép ${i.layout}</span>` : ''}</div></div>` : ''}
+    ${i.type ? `<div class="crow"><span>Loại chữ</span><div>${CTYPE[i.type]}${i.type === 'h' && i.sem && i.ph ? `: <span class="hz">${esc(i.sem)}</span> chỉ nghĩa, <span class="hz">${esc(i.ph)}</span> gợi âm` : i.type === 'y' ? ': ghép nghĩa các thành phần' : i.type === 't' ? ': vẽ lại hình sự vật' : ''}</div></div>` : ''}
+  </div></div>`;
+}
+
+/* ---------- Lộ trình HSK 2025: cấp → chủ đề → bài ---------- */
+const HSK = {ready: null, lessons: new Map(), levels: []};
+function loadHsk() {
+  if (HSK.ready) return HSK.ready;
+  HSK.ready = fetch('data/hsk2025.tsv').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
+    for (const l of t.split('\n')) {
+      if (!l) continue;
+      const [hanzi, pinyin, hanviet, nghia, tuloai, hsk, chude, nhom, bai] = l.split('\t');
+      let L = HSK.lessons.get(bai);
+      if (!L) { L = {bai, hsk, chude, nhom: [], words: []}; HSK.lessons.set(bai, L); if (!HSK.levels.includes(hsk)) HSK.levels.push(hsk); }
+      if (nhom && !L.nhom.includes(nhom)) L.nhom.push(nhom);
+      L.words.push({hanzi, pinyin, hanviet, nghia, tuloai, hsk, chude, bai, tags: `${hsk} · ${chude.replace(/^\d+\.\s*/, '')}`});
+    }
+  }).catch(e => { HSK.ready = null; throw e; });
+  return HSK.ready;
+}
+const lessonNo = L => (L.bai.match(/Bài\s*(\d+)/) || [])[1] || '';
+const lessonName = L => L.bai.replace(/^.*?Bài\s*\d+\s*·\s*/, '');
+function lessonStat(L, deck) {
+  let inDeck = 0, known = 0;
+  for (const w of L.words) { const c = deck.get(w.hanzi); if (c) { inDeck++; if (c.srs.type === 2) known++; } }
+  return {inDeck, known, n: L.words.length};
+}
+async function addLesson(L) {
+  const deck = new Map(cards.map(c => [c.hanzi, c])), add = [], upd = [];
+  for (const w of L.words) {
+    const c = deck.get(w.hanzi);
+    if (!c) add.push({...w});
+    else if (!c.bai) { Object.assign(c, {bai: L.bai, hsk: c.hsk || w.hsk, chude: c.chude || w.chude}); upd.push(c); }
+  }
+  if (add.length) await importRecords(add);
+  if (upd.length) await DB.putMany(upd);
+  return add.length;
+}
+let focus = null;   // học riêng một bài: {bai, set, title, L}
+
 /* ---------- Khung giao diện ---------- */
 const view = () => $('#view');
 let route = 'home', backFn = null;
-const TAB_OF = {home: 'home', study: 'home', dict: 'dict', word: 'dict', list: 'list', edit: 'list', import: 'list', grammar: 'grammar', gram: 'grammar', quiz: 'grammar', settings: 'settings'};
-const DEFAULT_BACK = {study: 'home', word: 'dict', edit: 'list', import: 'list', gram: 'grammar'};
+const TAB_OF = {home: 'home', path: 'home', lesson: 'home', study: 'home', dict: 'dict', word: 'dict', list: 'list', edit: 'list', import: 'list', grammar: 'grammar', gram: 'grammar', quiz: 'grammar', settings: 'settings'};
+const DEFAULT_BACK = {path: 'home', lesson: 'path', study: 'home', word: 'dict', edit: 'list', import: 'list', gram: 'grammar'};
 const setTitle = t => { $('#title').textContent = t; document.title = t === 'Học Hán Tự' ? t : `${t} · Học Hán Tự`; };
 function setActions(list = []) {
   const box = $('#topActions');
@@ -626,7 +894,7 @@ function go(r, opts = {}) {
   setActions();
   view().onpaste = null;
   window.scrollTo(0, 0);
-  ({home: renderHome, study: renderStudy, dict: renderDict, word: renderWord, list: renderList, edit: renderEdit, import: renderImport,
+  ({home: renderHome, path: renderPath, lesson: renderLesson, study: renderStudy, dict: renderDict, word: renderWord, list: renderList, edit: renderEdit, import: renderImport,
     settings: renderSettings, grammar: renderGrammarList, gram: renderGrammar, quiz: renderQuiz})[r](opts);
 }
 const goBack = () => backFn ? backFn() : go('home');
@@ -648,17 +916,18 @@ function currentReturn() {
 
 function sayBtn(text, sm = true) { return `<button class="rbtn${sm ? ' sm' : ''}" data-say="${esc(text)}" aria-label="Nghe">${icon('sound')}</button>`; }
 function exRow(zh, py, vi) {
-  return `<div class="ex">${sayBtn(zh)}<div class="body"><div class="z hz">${esc(zh)}</div>${py ? `<div class="p">${esc(py)}</div>` : ''}${vi ? `<div class="v">${esc(vi)}</div>` : ''}</div></div>`;
+  return `<div class="ex">${sayBtn(zh)}<div class="body"><div class="z hz">${esc(zh)}</div>${py ? `<div class="p">${colorPy(py)}</div>` : ''}${vi ? `<div class="v">${esc(vi)}</div>` : ''}</div></div>`;
 }
 
 /* ---------- Trang chủ ---------- */
 function renderHome() {
-  setTitle('Học Hán Tự'); returnHook = null;
+  setTitle('Học Hán Tự'); returnHook = null; focus = null;
   const q = queues(); const learnCount = q.learn.length + q.learnLater.length;
   const total = q.learn.length + q.rev.length + q.neu.length;
   const mature = cards.filter(c => c.srs.type === 2 && c.srs.ivl >= 21).length;
   const nextLearn = q.learnLater[0];
-  const soon = nextLearn && nextLearn.srs.due - Date.now() < 20 * MIN;
+  const soon = nextLearn && nextLearn.s.due - Date.now() < 20 * MIN;
+  const st = streakInfo();
   view().innerHTML = `
   <button class="searchlink" id="hs">${icon('search')}<span>Tra từ: chữ Hán, pinyin, tiếng Việt</span></button>
   <div class="panel hero">
@@ -668,27 +937,38 @@ function renderHome() {
       <div><b class="c-due">${q.rev.length}</b><small>Cần ôn</small></div>
     </div>
     <button class="btn primary block" id="go" ${total || soon ? '' : 'disabled'}>${total || soon ? icon('play') + 'Bắt đầu học' : icon('check') + 'Đã xong hôm nay'}</button>
-    <p class="note">${!total && nextLearn ? `Còn ${q.learnLater.length} thẻ đang học, quay lại sau ${fmtWait(nextLearn.srs)}. ` : ''}Hôm nay: ${day.newDone} từ mới · ${day.revDone} lượt ôn</p>
+    ${total ? `<div class="quick">${[5, 10, 15].map(m => `<button class="btn sm" data-min="${m}">${icon('timer')}${m} phút</button>`).join('')}</div>` : ''}
+    <p class="note">${!total && nextLearn ? `Còn ${q.learnLater.length} thẻ đang học, quay lại sau ${fmtWait(nextLearn.s)}. ` : ''}Hôm nay: ${day.newDone} từ mới · ${day.revDone} lượt ôn</p>
   </div>
+  ${backupDue() ? `<div class="group"><button class="rowi" id="bk">${icon('shield')}<div class="grow"><div class="t">Sao lưu tiến độ học</div><div class="s" style="white-space:normal">${S.lastBackup ? `Lần sao lưu gần nhất cách đây ${daysSinceBackup()} ngày.` : 'Bạn chưa sao lưu lần nào.'} Phòng khi trình duyệt xóa dữ liệu.</div></div>${icon('chevron', 'chev')}</button></div>` : ''}
   ${cards.length ? '' : `<div class="panel"><h2>Bắt đầu</h2><p class="muted">Chưa có từ nào. Nhập danh sách từ của bạn, thêm từ khi tra từ điển, hoặc dùng thử bộ mẫu 20 từ.</p>
     <div class="btns"><button class="btn primary" id="toImport">${icon('import')}Nhập từ vựng</button><button class="btn" id="sample">Dùng bộ mẫu</button></div></div>`}
+  <div class="panel progress-panel">
+    <div class="streak"><span class="flame${st.n ? ' on' : ''}">${icon('flame')}</span>
+      <div class="grow"><b>${st.n} ngày liên tiếp</b><small>${S.vacation != null ? 'Đang nghỉ phép, chuỗi được giữ nguyên' : st.todayDone ? 'Hôm nay đã học, chuỗi được giữ' : st.n ? 'Học hôm nay để nối dài chuỗi' : 'Học hôm nay để bắt đầu chuỗi'} · còn ${st.left} lượt đóng băng tháng này</small></div></div>
+    ${heatHtml()}
+    ${hskBars()}
+  </div>
   <div class="group">
+    <button class="rowi" data-to="path">${icon('path')}<div class="grow"><div class="t">Lộ trình HSK 2025</div><div class="s">Học theo cấp, chủ đề và bài nhỏ</div></div>${icon('chevron', 'chev')}</button>
     <button class="rowi" data-to="list">${icon('cards')}<div class="grow"><div class="t">Từ vựng</div><div class="s">${fmtNum(cards.length)} từ · ${mature} đã thuộc</div></div>${icon('chevron', 'chev')}</button>
     <button class="rowi" data-to="grammar">${icon('book')}<div class="grow"><div class="t">Ngữ pháp</div><div class="s">${doneCount('g:', GRAMMAR)}/${GRAMMAR.length} bài HSK 1–3</div></div>${icon('chevron', 'chev')}</button>
     <button class="rowi" data-to="import">${icon('import')}<div class="grow"><div class="t">Nhập từ vựng</div><div class="s">Excel, Word, CSV, TXT, Anki</div></div>${icon('chevron', 'chev')}</button>
   </div>
   ${installHint()}`;
   $('#hs').onclick = () => go('dict');
-  $('#go').onclick = () => { sessionDone = 0; go('study'); };
+  $('#go').onclick = () => { timer = null; sessionDone = 0; go('study'); };
+  view().querySelectorAll('[data-min]').forEach(b => b.onclick = () => { timer = {end: Date.now() + b.dataset.min * MIN, min: +b.dataset.min}; sessionDone = 0; go('study'); });
   view().querySelectorAll('[data-to]').forEach(b => b.onclick = () => go(b.dataset.to, {back: 'home'}));
+  $('#bk') && ($('#bk').onclick = async () => { await exportBackup(); renderHome(); });
   $('#toImport') && ($('#toImport').onclick = () => go('import', {back: 'home'}));
   $('#sample') && ($('#sample').onclick = loadSample);
   updateBadge();
 }
 function installHint() {
-  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return '';
+  if (isStandalone()) return '';
   const ua = navigator.userAgent;
-  const how = /iPhone|iPad|iPod/.test(ua) ? 'Mở bằng Safari, bấm nút Chia sẻ rồi chọn <b>Thêm vào MH chính</b>.'
+  const how = isIOS() ? 'Mở bằng Safari, bấm nút Chia sẻ rồi chọn <b>Thêm vào MH chính</b>. Trên iPhone, app đã cài sẽ không bị Safari tự xóa tiến độ học khi lâu không mở.'
     : /Android/.test(ua) ? 'Mở bằng Chrome, bấm menu ⋮ rồi chọn <b>Cài đặt ứng dụng</b>.'
     : 'Mở bằng Chrome hoặc Edge, bấm biểu tượng <b>Cài đặt</b> ở cuối thanh địa chỉ.';
   return `<div class="group"><div class="rowi" style="cursor:default">${icon('device')}<div class="grow"><div class="t">Cài app vào máy</div><div class="s" style="white-space:normal">${how} Sau khi cài, app chạy cả khi không có mạng.</div></div></div></div>`;
@@ -696,6 +976,74 @@ function installHint() {
 async function loadSample() {
   const r = await fetch('sample-deck.json').then(r => r.json());
   const res = await importRecords(r.cards); toast(`Đã thêm ${res.added} từ mẫu`); go('home');
+}
+
+/* ---------- Màn hình lộ trình ---------- */
+let pathLv = 'HSK1';
+async function renderPath(opts = {}) {
+  setTitle('Lộ trình HSK 2025'); returnHook = null;
+  view().innerHTML = `<div class="loading"><span class="spin"></span>Đang tải lộ trình…</div>`;
+  try { await loadHsk(); } catch { view().innerHTML = `<div class="empty">${icon('info')}Không tải được lộ trình. Kiểm tra kết nối mạng.</div>`; return; }
+  if (route !== 'path') return;
+  if (opts.lv) pathLv = opts.lv;
+  if (!HSK.levels.includes(pathLv)) pathLv = HSK.levels[0];
+  const deck = new Map(cards.map(c => [c.hanzi, c]));
+  const lessons = [...HSK.lessons.values()].filter(L => L.hsk === pathLv);
+  const topics = new Map(); for (const L of lessons) { if (!topics.has(L.chude)) topics.set(L.chude, []); topics.get(L.chude).push(L); }
+  let tot = 0, kn = 0; const st = new Map(lessons.map(L => { const s = lessonStat(L, deck); tot += s.n; kn += s.known; return [L, s]; }));
+  const next = lessons.find(L => st.get(L).known < st.get(L).n);
+  view().innerHTML = `
+    <div class="chipbar">${HSK.levels.map(l => `<button class="${l === pathLv ? 'on' : ''}" data-lv="${esc(l)}">${esc(l.replace('HSK', 'HSK '))}</button>`).join('')}</div>
+    <div class="panel">
+      <div class="lv-sum"><div><b>${fmtNum(tot)}</b><small>từ</small></div><div><b>${lessons.length}</b><small>bài</small></div><div><b>${topics.size}</b><small>chủ đề</small></div><div><b>${fmtNum(kn)}</b><small>đã thuộc</small></div></div>
+      <div class="pbar"><i style="width:${tot ? kn / tot * 100 : 0}%"></i></div>
+      ${next ? `<button class="btn primary block" id="cont" style="margin-top:14px">${icon('play')}${st.get(next).inDeck ? 'Học tiếp' : 'Bắt đầu'}: Bài ${lessonNo(next)} · ${esc(lessonName(next))}</button>` : `<p class="note center">Bạn đã thuộc hết từ của cấp này.</p>`}
+    </div>
+    ${[...topics].map(([t, Ls]) => `<div class="label">${esc(t.replace(/^\d+\.\s*/, ''))}</div><div class="group">${Ls.map(L => {
+      const s = st.get(L), done = s.known === s.n;
+      return `<button class="rowi" data-bai="${esc(L.bai)}"><span class="lnum${done ? ' done' : s.inDeck ? ' on' : ''}">${done ? icon('check') : lessonNo(L)}</span>
+        <div class="grow"><div class="t">${esc(lessonName(L))}</div><div class="s">${s.n} từ · ${esc(L.nhom.slice(0, 3).join(', '))}</div></div>
+        <span class="end small">${s.inDeck ? `${s.known}/${s.n}` : ''}</span>${icon('chevron', 'chev')}</button>`;
+    }).join('')}</div>`).join('')}
+    <p class="small dim" style="margin-top:14px">Từ vựng theo đề cương HSK 3.0 (2025), chia theo chủ đề ngữ nghĩa, mỗi bài 8 đến 20 từ. Học xong một bài, từ sẽ được ôn lại theo lịch như các thẻ khác.</p>`;
+  view().querySelectorAll('[data-lv]').forEach(b => b.onclick = () => go('path', {lv: b.dataset.lv, back: backFn}));
+  view().querySelectorAll('[data-bai]').forEach(b => b.onclick = () => go('lesson', {bai: b.dataset.bai}));
+  $('#cont') && ($('#cont').onclick = () => go('lesson', {bai: next.bai}));
+}
+async function renderLesson(opts) {
+  await loadHsk();
+  const L = HSK.lessons.get(opts.bai); if (!L) return go('path');
+  const self = {bai: L.bai, back: backFn};
+  returnHook = () => go('lesson', self);
+  setTitle(`${L.hsk.replace('HSK', 'HSK ')} · Bài ${lessonNo(L)}`);
+  const deck = new Map(cards.map(c => [c.hanzi, c])), s = lessonStat(L, deck);
+  const list = [...HSK.lessons.values()], idx = list.indexOf(L), nextL = list[idx + 1];
+  view().innerHTML = `
+    <div class="panel">
+      <h2>${esc(lessonName(L))}</h2>
+      <p class="muted small" style="margin:0 0 12px">${s.n} từ · ${esc(L.nhom.join(', '))}</p>
+      <div class="pbar"><i style="width:${s.known / s.n * 100}%"></i></div>
+      <p class="small dim" style="margin:6px 0 14px">${s.inDeck ? `Đã thêm ${s.inDeck}/${s.n} từ vào bộ thẻ · thuộc ${s.known} từ` : 'Chưa thêm vào bộ thẻ'}</p>
+      <button class="btn primary block" id="learn">${icon('play')}Học bài này</button>
+      <div class="btns" style="margin-top:8px">${s.inDeck < s.n ? `<button class="btn" id="addL">${icon('plus')}Thêm vào bộ thẻ</button>` : ''}${nextL ? `<button class="btn ghost" id="nextL">Bài tiếp${icon('chevron')}</button>` : ''}</div>
+    </div>
+    <div class="group">${L.words.map(w => {
+      const c = deck.get(w.hanzi), sr = c && c.srs;
+      const b = !c ? ['Chưa thêm', ''] : sr.type === 0 ? ['Mới', 'new'] : sr.type === 2 ? [fmtDays(sr.due - today()), 'rev'] : ['Đang học', 'learn'];
+      return `<button class="word" data-word="${esc(w.hanzi)}"><div class="h hz">${colorHanzi(w.hanzi, w.pinyin)}</div>
+        <div class="m"><div class="p">${colorPy(w.pinyin)} <span class="dim small">${esc(w.hanviet.toLowerCase())}</span></div><div class="d">${esc(w.nghia)}</div></div>
+        <span class="tag ${b[1]}">${b[0]}</span></button>`;
+    }).join('')}</div>`;
+  view().querySelectorAll('[data-word]').forEach(b => b.onclick = () => go('word', {w: b.dataset.word, back: () => go('lesson', self)}));
+  $('#learn').onclick = async () => {
+    const n = await addLesson(L);
+    focus = {bai: L.bai, set: new Set(L.words.map(w => w.hanzi)), title: `Bài ${lessonNo(L)} · ${lessonName(L)}`, L};
+    timer = null; sessionDone = 0;
+    if (n) toast(`Đã thêm ${n} từ vào bộ thẻ`);
+    go('study', {back: () => { focus = null; go('lesson', self); }});
+  };
+  $('#addL') && ($('#addL').onclick = async () => { const n = await addLesson(L); toast(`Đã thêm ${n} từ. Từ mới sẽ xuất hiện trong lượt học hằng ngày.`); go('lesson', self); });
+  $('#nextL') && ($('#nextL').onclick = () => go('lesson', {bai: nextL.bai, back: self.back}));
 }
 
 /* ---------- Tra từ ---------- */
@@ -721,8 +1069,8 @@ function renderDict() {
   if (matchMedia('(pointer: fine)').matches) inp.focus();
 }
 function wordRow(w, ids, deck) {
-  const py = [...new Set(ids.map(i => D.p[i]))].join(' · ');
-  return `<button class="word" data-word="${esc(w)}"><div class="h hz">${esc(w)}</div><div class="m"><div class="p">${esc(py)}${deck.has(w) ? ' <span class="pill">Đã có thẻ</span>' : ''}</div><div class="d">${esc(shortDef(ids))}</div></div></button>`;
+  const pys = [...new Set(ids.map(i => D.p[i]))];
+  return `<button class="word" data-word="${esc(w)}"><div class="h hz">${pys.length === 1 ? colorHanzi(w, pys[0]) : esc(w)}</div><div class="m"><div class="p">${pys.map(colorPy).join(' · ')}${deck.has(w) ? ' <span class="pill">Đã có thẻ</span>' : ''}</div><div class="d">${esc(shortDef(ids))}</div></div></button>`;
 }
 function drawDictResults(box) {
   const q = dictQ.trim(), deck = new Set(cards.map(c => c.hanzi));
@@ -746,7 +1094,7 @@ function drawDictResults(box) {
 async function renderWord(opts) {
   const w = opts.w; setTitle(w);
   view().innerHTML = `<div class="loading"><span class="spin"></span>Đang tải từ điển…</div>`;
-  try { await loadDict(); } catch { view().innerHTML = `<div class="empty">${icon('info')}Không tải được từ điển. Kiểm tra kết nối mạng.</div>`; return; }
+  try { await Promise.all([loadDict(), loadChars()]); } catch { view().innerHTML = `<div class="empty">${icon('info')}Không tải được từ điển. Kiểm tra kết nối mạng.</div>`; return; }
   if (route !== 'word') return;
   const e = entriesOf(w), simp = e.length ? D.s[e[0]] : w;
   const trad = [...new Set(e.map(i => D.t[i]).filter(Boolean))].join(', ');
@@ -761,9 +1109,9 @@ async function renderWord(opts) {
     const txt = esc(cl ? s.replace(/^Lượng từ:\s*/, '') : s).replace(/(\p{Script=Han}+)/gu, '<a href="#" class="hz" data-w="$1">$1</a>');
     return `<li>${cl ? '<span class="dim">Lượng từ: </span>' : ''}${txt}</li>`;
   }).join('');
-  const charsHtml = chars.length > 1 ? `<div class="label">Từng chữ</div><div class="group">${chars.map(ch => {
+  const charsHtml = chars.length > 1 ? `<div class="label">Từng chữ</div><div class="group">${[...new Set(chars)].map(ch => {
     const ce = mainEntries(ch);
-    return `<button class="word" data-word="${esc(ch)}"><div class="h hz">${esc(ch)}</div><div class="m"><div class="p">${esc([...new Set(ce.map(i => D.p[i]))].join(' · ') || '—')}${hvOf(ch).length ? ` <span class="dim">· ${esc(hvOf(ch).slice(0, 3).join(', '))}</span>` : ''}</div><div class="d">${esc(shortDef(ce.slice(0, 2), 2))}</div></div>${icon('chevron', 'chev')}</button>`;
+    return `<button class="word" data-word="${esc(ch)}"><div class="h hz">${esc(ch)}</div><div class="m"><div class="p">${[...new Set(ce.map(i => D.p[i]))].map(colorPy).join(' · ') || '—'}${hvOf(ch).length ? ` <span class="dim">· ${esc(hvOf(ch).slice(0, 3).join(', '))}</span>` : ''}</div><div class="d">${esc(shortDef(ce.slice(0, 2), 2))}</div></div>${icon('chevron', 'chev')}</button>`;
   }).join('')}</div>` : '';
   let related = '';
   if (chars.length === 1 && e.length) {
@@ -775,18 +1123,19 @@ async function renderWord(opts) {
   }
   view().innerHTML = `
     <div class="entry-head">
-      <div class="big hz">${esc(simp)}</div>
+      <div class="big hz">${e.length && new Set(e.map(i => D.p[i])).size === 1 ? colorHanzi(simp, D.p[e[0]]) : esc(simp)}</div>
       ${trad ? `<div class="trad">Phồn thể <span class="hz">${esc(trad)}</span></div>` : ''}
       ${chars.some(ch => hvOf(ch).length) ? `<div class="chips">${chars.map(ch => `<button class="chip" data-word="${esc(ch)}"><b class="hz">${esc(ch)}</b><span>${esc(hvOf(ch).slice(0, 3).join(', ') || '—')}</span></button>`).join('')}</div>` : ''}
     </div>
     ${e.length ? e.map((i, k) => `<div class="panel">
-      <div class="reading">${sayBtn(simp, false)}<span class="py">${esc(D.p[i])}</span>${k === 0 ? `<span style="flex:1"></span><span class="badge-voice">${icon('wave')}${human && S.humanVoice ? 'Giọng người thật' : 'Giọng máy'}</span>` : ''}</div>
+      <div class="reading">${sayBtn(simp, false)}<span class="py">${colorPy(D.p[i])}</span>${k === 0 ? `<span style="flex:1"></span><span class="badge-voice">${icon('wave')}${human && S.humanVoice ? 'Giọng người thật' : 'Giọng máy'}</span>` : ''}</div>
       <ol class="senses">${senseHtml(i)}</ol></div>`).join('')
       : `<div class="empty">${icon('info')}Từ này chưa có trong từ điển offline.</div>`}
     <div class="btns" style="margin:4px 0 4px">
       ${e.length ? (card ? `<button class="btn" id="open">${icon('cards')}Mở thẻ của từ này</button>` : `<button class="btn primary" id="add">${icon('plus')}Thêm vào bộ thẻ</button>`) : ''}
       <a class="btn ghost" href="https://hanzii.net/search/word/${encodeURIComponent(simp)}?hl=vi" target="_blank" rel="noopener">${icon('external')}Xem ví dụ trên Hanzii</a>
     </div>
+    ${chars.some(ch => CH.map.has(ch)) ? `<div class="label">Cấu tạo chữ, bộ thủ</div>${[...new Set(chars)].map(charPanel).join('')}` : ''}
     ${charsHtml}${related}
     <p class="small dim" style="margin-top:16px">Nghĩa tiếng Việt từ CVDICT (dịch máy từ CC-CEDICT, có thể chưa chính xác). Âm Hán Việt theo Thiều Chửu.</p>`;
   bindCommon();
@@ -857,57 +1206,77 @@ function renderQuiz() {
   });
 }
 
-/* ---------- Màn hình học: lật qua lại, hoàn tác ---------- */
-let cur = null, shown = false, revealed = false, sessionDone = 0, flipping = false, busy = false;
+/* ---------- Màn hình học: lật qua lại, hoàn tác, 3 chiều ôn, buổi học theo phút ---------- */
+let cur = null, curDir = 'hv', shown = false, revealed = false, sessionDone = 0, flipping = false, busy = false;
+let timer = null, tick = null;   // timer: {end, min} khi học theo phút
 const HIST = [];   // các lần chấm điểm gần nhất, để hoàn tác
 function illusHtml(c) {
   if (c.image) return `<div class="illus"><img src="${esc(c.image)}" alt="Minh họa ${esc(c.hanzi)}" onerror="this.parentNode.innerHTML='<div class=&quot;emo&quot;>${esc(c.emoji || '')}</div>'"></div>`;
   if (c.emoji) return `<div class="illus"><div class="emo">${esc(c.emoji)}</div></div>`;
   return '';
 }
-function frontHtml(c) {
-  const img = S.imgFront || S.front === 'meaning' ? illusHtml(c) : '';
-  const body = S.front === 'meaning'
-    ? `<div class="meaning-front">${esc(c.nghia || c.hanzi)}</div>${c.tuloai ? `<div class="pos">${esc(c.tuloai)}</div>` : ''}`
-    : `<div class="hanzi hz${[...c.hanzi].length > 3 ? ' long' : ''}">${esc(c.hanzi)}</div>`;
-  return `${img}${body}<div class="hint">${icon('flip')}Chạm để lật thẻ</div>`;
+function frontHtml(c, d) {
+  const hint = `<div class="hint">${icon('flip')}Chạm để lật thẻ</div>`;
+  if (d === 'vh') return `<div class="prompt">Nhớ chữ Hán và cách đọc</div>${S.imgFront ? illusHtml(c) : ''}
+    <div class="meaning-front">${esc(c.nghia || '(chưa có nghĩa)')}</div>${c.hanviet ? `<div class="hvf">${esc(c.hanviet)}</div>` : ''}${c.tuloai ? `<div class="pos">${esc(c.tuloai)}</div>` : ''}${hint}`;
+  if (d === 'au') return `<div class="prompt">Nghe và nhớ nghĩa</div>
+    <button class="rbtn listen" data-say="${esc(c.hanzi)}" aria-label="Nghe lại">${icon('sound')}</button>
+    <div class="hint">${icon('flip')}Chạm loa để nghe lại, chạm thẻ để lật</div>`;
+  return `${S.imgFront ? illusHtml(c) : ''}<div class="hanzi hz${[...c.hanzi].length > 3 ? ' long' : ''}">${esc(c.hanzi)}</div>${hint}`;
 }
-function backHtml(c) {
+function backHtml(c, d) {
   const chars = [...c.hanzi].filter(isHan);
   const long = (c.nghia || '').length > 40;
+  const notes = sandhiNotes(c.hanzi, c.pinyin);
   return `<div class="back">
-    ${!S.imgFront && S.front !== 'meaning' ? illusHtml(c) : ''}
+    ${!S.imgFront || d === 'au' ? illusHtml(c) : ''}
     <div class="head">
-      <div class="hz">${esc(c.hanzi)}</div>
-      <p class="pinyin">${esc(c.pinyin) || '<span class="dim">(chưa có pinyin)</span>'}</p>
+      <div class="hz">${colorHanzi(c.hanzi, c.pinyin)}</div>
+      <p class="pinyin">${colorPy(c.pinyin) || '<span class="dim">(chưa có pinyin)</span>'}</p>
       ${c.hanviet ? `<div class="hv">${esc(c.hanviet)}</div>` : ''}
       <div class="meaning${long ? ' long' : ''}">${esc(c.nghia) || '<span class="dim">(chưa có nghĩa)</span>'}</div>
       ${c.tuloai ? `<div class="pos">${esc(c.tuloai)}</div>` : ''}
+      ${notes.length ? `<div class="sandhi">${notes.map(esc).join('<br>')}</div>` : ''}
     </div>
     <div class="sect"><h3>Phân tích</h3>
       ${c.phantich ? `<div class="txt">${esc(c.phantich)}</div>` : `<div class="txt hz">${chars.map(ch => `<a href="#" data-w="${esc(ch)}">${esc(ch)}</a>`).join(' + ')}</div>`}</div>
+    ${CH.map.size && chars.some(ch => CH.map.has(ch)) ? `<div class="sect"><h3>Bộ thủ, cấu tạo</h3>${[...new Set(chars)].map(charLine).join('')}</div>` : ''}
     ${c.meonho ? `<div class="sect"><h3>Mẹo nhớ</h3><div class="txt">${esc(c.meonho)}</div></div>` : ''}
     ${c.vidu.length ? `<div class="sect"><h3>Ví dụ</h3>${c.vidu.map(e => exRow(e.zh, e.py, e.vi)).join('')}</div>` : ''}
     <div class="sect btns"><button class="btn sm ghost" data-w="${esc(c.hanzi)}">${icon('dict')}Từ điển</button><button class="btn sm ghost" id="memeCur">${icon('image')}Tìm meme</button></div>
   </div>`;
 }
+const fmtClock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function startTick() {
+  clearInterval(tick);
+  const upd = () => { const el = $('#tmr'); if (!el || !timer || route !== 'study') { clearInterval(tick); return; } el.textContent = fmtClock(Math.max(0, timer.end - Date.now())); };
+  upd(); tick = setInterval(upd, 1000);
+}
+function doneScreen(timeUp) {
+  view().innerHTML = `<div class="done"><div class="mark">${icon(timeUp ? 'timer' : 'check')}</div><h2>${timeUp ? `Hết ${timer.min} phút` : focus ? 'Xong bài này' : 'Xong rồi'}</h2>
+    <p class="muted">Bạn đã học ${sessionDone} thẻ trong lượt này.<br>${timeUp ? 'Các thẻ còn lại vẫn chờ bạn ở lần sau.' : 'Các từ sẽ quay lại đúng lúc bạn sắp quên.'}</p>
+    <div class="btns">${HIST.length ? `<button class="btn" id="undo">${icon('undo')}Hoàn tác</button>` : ''}${timeUp ? `<button class="btn" id="more5">${icon('timer')}Thêm 5 phút</button>` : ''}<button class="btn primary" id="home">${focus ? 'Về bài học' : 'Về trang chủ'}</button></div></div>`;
+  $('#home').onclick = () => { sessionDone = 0; timer = null; if (focus) { const b = focus.L.bai; focus = null; go('lesson', {bai: b}); } else go('home'); };
+  $('#undo') && ($('#undo').onclick = undo);
+  $('#more5') && ($('#more5').onclick = () => { timer = {end: Date.now() + 5 * MIN, min: timer.min + 5}; renderStudy(); });
+  updateBadge();
+}
 function renderStudy(opts = {}) {
-  setTitle('Học'); returnHook = null;
-  if (opts.card) { cur = cards.find(c => c.id === opts.card) || nextCard(); shown = revealed = !!(opts.revealed && cur); }
-  else { cur = nextCard(); shown = revealed = false; }
-  if (!cur) {
-    view().innerHTML = `<div class="done"><div class="mark">${icon('check')}</div><h2>Xong rồi</h2>
-      <p class="muted">Bạn đã học ${sessionDone} thẻ trong lượt này.<br>Các từ sẽ quay lại đúng lúc bạn sắp quên.</p>
-      <div class="btns">${HIST.length ? `<button class="btn" id="undo">${icon('undo')}Hoàn tác</button>` : ''}<button class="btn primary" id="home">Về trang chủ</button></div></div>`;
-    $('#home').onclick = () => { sessionDone = 0; go('home'); };
-    $('#undo') && ($('#undo').onclick = undo);
-    updateBadge(); return;
-  }
+  setTitle(focus ? focus.title : timer ? `Học ${timer.min} phút` : 'Học'); returnHook = null;
+  let it = null;
+  if (opts.card) { const c = cards.find(x => x.id === opts.card); if (c) it = {c, d: opts.dir || 'hv'}; }
+  const timeUp = !it && timer && Date.now() >= timer.end;
+  if (!it && !timeUp) it = nextCard(!!timer, opts.avoid);
+  cur = it && it.c; curDir = it ? it.d : 'hv';
+  shown = revealed = !!(opts.card && opts.revealed && it);
+  if (!it) return doneScreen(timeUp);
   const q = queues(); const left = q.learn.length + q.rev.length + q.neu.length;
   const pct = sessionDone / Math.max(1, sessionDone + left) * 100;
-  const tag = {0: ['Từ mới', 'new'], 1: ['Đang học', 'learn'], 3: ['Học lại', 'learn'], 2: ['Ôn tập', 'rev']}[cur.srs.type];
+  const s = getSrs(cur, curDir);
+  const tag = {0: ['Từ mới', 'new'], 1: ['Đang học', 'learn'], 3: ['Học lại', 'learn'], 2: ['Ôn tập', 'rev']}[s.type];
   view().innerHTML = `
-    <div class="studybar"><div class="progress"><div style="width:${pct}%"></div></div><span class="tag ${tag[1]}">${tag[0]}</span><span>${left}</span></div>
+    <div class="studybar"><div class="progress"><div style="width:${pct}%"></div></div>
+      <span class="tag ${tag[1]}">${tag[0]}${dirsOn().length > 1 ? ' · ' + DIR_NAME[curDir] : ''}</span>${timer ? `<span id="tmr" class="tmr"></span>` : `<span>${left}</span>`}</div>
     <div class="stage"><div class="card" id="card" role="button" tabindex="0" aria-label="Lật thẻ"></div></div>
     <div class="toolbar">
       <button class="rbtn" id="tUndo" aria-label="Hoàn tác, quay lại từ trước" title="Hoàn tác (Z)" ${HIST.length ? '' : 'disabled'}>${icon('undo')}</button>
@@ -922,17 +1291,19 @@ function renderStudy(opts = {}) {
   $('#tFlip').onclick = flip;
   $('#tEdit').onclick = editCur;
   drawCard(); drawAnswers();
+  if (timer) startTick();
+  if (curDir === 'au' && !shown) playWord(cur.hanzi);
 }
 function editCur() {
-  if (!cur) return; const id = cur.id, rv = revealed;
-  go('edit', {id, fromStudy: true, back: () => go('study', {card: id, revealed: rv})});
+  if (!cur) return; const id = cur.id, d = curDir, rv = revealed;
+  go('edit', {id, fromStudy: true, back: () => go('study', {card: id, dir: d, revealed: rv})});
 }
 function drawCard() {
   const el = $('#card'); if (!el || !cur) return;
   el.classList.toggle('back-side', shown);
-  el.innerHTML = shown ? backHtml(cur) : frontHtml(cur);
-  const back = () => go('study', {card: cur.id, revealed: true});
-  returnHook = back;
+  el.innerHTML = shown ? backHtml(cur, curDir) : frontHtml(cur, curDir);
+  const id = cur.id, d = curDir;
+  returnHook = () => go('study', {card: id, dir: d, revealed: true});
   bindCommon(el);
   $('#memeCur') && ($('#memeCur').onclick = e => { e.stopPropagation(); window.open(memeLinks(cur.hanzi).baidu, '_blank'); });
 }
@@ -942,15 +1313,15 @@ function drawAnswers() {
     box.innerHTML = `<button class="btn primary block" id="show" style="grid-column:1/-1">Lật xem đáp án</button>`;
     $('#show').onclick = flip; return;
   }
-  const labels = ['Quên', 'Khó', 'Nhớ', 'Dễ'];
-  box.innerHTML = labels.map((l, i) => `<button class="a${i + 1}" data-r="${i + 1}">${l}<small>${fmtWait(schedule(cur.srs, i + 1))}</small></button>`).join('');
+  const s = getSrs(cur, curDir), labels = ['Quên', 'Khó', 'Nhớ', 'Dễ'];
+  box.innerHTML = labels.map((l, i) => `<button class="a${i + 1}" data-r="${i + 1}">${l}<small>${fmtWait(schedule(s, i + 1))}</small></button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => answer(+b.dataset.r));
 }
 function flip() {
   const el = $('#card'); if (!el || !cur || flipping) return;
   flipping = true; el.classList.add('turn');
   const first = !shown && !revealed;
-  if (first && S.autoSpeak) playWord(cur.hanzi);   // gọi ngay trong lúc chạm để iOS cho phép phát âm
+  if (first && S.autoSpeak && curDir !== 'au') playWord(cur.hanzi);   // gọi ngay trong lúc chạm để iOS cho phép phát âm
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   setTimeout(() => {
     shown = !shown;
@@ -961,17 +1332,18 @@ function flip() {
 }
 async function answer(r) {
   if (!cur || !revealed || busy) return;
-  busy = true;
+  busy = true; const id = cur.id;
   try {
-    HIST.push({id: cur.id, srs: {...cur.srs}, last: cur.last, day: {...day}, done: sessionDone});
+    const s = getSrs(cur, curDir), was = s.type;
+    HIST.push({id, d: curDir, srs: {...s}, last: cur.last, day: {...day}, done: sessionDone, t: today()});
     if (HIST.length > 200) HIST.shift();
-    const was = cur.srs.type;
-    cur.srs = schedule(cur.srs, r); cur.last = Date.now();
-    if (was === 0) day.newDone++; else if (was === 2) day.revDone++;
+    setSrs(cur, curDir, schedule(s, r)); cur.last = Date.now();
+    if (was === 0) { if (curDir === 'hv') day.newDone++; else day.newDirDone = (day.newDirDone || 0) + 1; }
+    else if (was === 2) day.revDone++;
     sessionDone++;
-    await DB.put(cur); await DB.set('day', day);
+    await DB.put(cur); await DB.set('day', day); await logStudy(today(), 1);
   } finally { busy = false; }
-  renderStudy();
+  renderStudy({avoid: id});
 }
 async function undo() {
   if (busy) return;
@@ -979,12 +1351,13 @@ async function undo() {
   const c = cards.find(x => x.id === u.id); if (!c) return undo();
   busy = true;
   try {
-    c.srs = u.srs; c.last = u.last;
+    setSrs(c, u.d || 'hv', u.srs); c.last = u.last;
     if (u.day.day === day.day) day = u.day;
     sessionDone = u.done;
-    await DB.put(c); await DB.set('day', day);
+    await DB.put(c); await DB.set('day', day); await logStudy(u.t, -1);
   } finally { busy = false; }
-  if (route === 'study') renderStudy({card: c.id, revealed: true}); else go('study', {card: c.id, revealed: true});
+  const o = {card: c.id, dir: u.d || 'hv', revealed: true};
+  if (route === 'study') renderStudy(o); else go('study', o);
   toast(`Đã hoàn tác “${c.hanzi}”. Chọn lại mức nhớ.`);
 }
 document.addEventListener('keydown', e => {
@@ -1022,7 +1395,7 @@ function renderList() {
     const rows = list.slice(0, listShow).map(c => {
       const s = c.srs; const b = s.type === 0 ? ['Mới', 'new'] : s.type === 2 ? [fmtDays(s.due - today()), 'rev'] : ['Đang học', 'learn'];
       return `<button class="word" data-id="${c.id}"><div class="h hz">${esc(c.hanzi)}</div>
-        <div class="m"><div class="p">${esc(c.pinyin)}</div><div class="d">${esc(c.nghia) || '<span class="dim">chưa có nghĩa</span>'}</div></div>
+        <div class="m"><div class="p">${colorPy(c.pinyin)}</div><div class="d">${esc(c.nghia) || '<span class="dim">chưa có nghĩa</span>'}</div></div>
         <span class="tag ${b[1]}">${b[0]}</span></button>`;
     }).join('');
     $('#items').innerHTML = list.length
@@ -1103,7 +1476,7 @@ function renderEdit(opts = {}) {
     goBack();
   };
   if (!isNew) {
-    $('#reset').onclick = async () => { if (!confirm('Đưa từ này về trạng thái từ mới?')) return; c.srs = newSrs(); await DB.put(c); toast('Đã đặt lại'); };
+    $('#reset').onclick = async () => { if (!confirm('Đưa từ này về trạng thái từ mới?')) return; c.srs = newSrs(); c.srs2 = {}; await DB.put(c); toast('Đã đặt lại'); };
     $('#del').onclick = async () => {
       if (!confirm(`Xóa “${c.hanzi}”?`)) return;
       cards = cards.filter(x => x !== c); await DB.del(c.id); toast('Đã xóa');
@@ -1227,9 +1600,22 @@ function renderSettings() {
   <div class="label">Học tập</div>
   <div class="group">
     ${num('newPerDay', 'Từ mới mỗi ngày', 0, 500)}${num('maxReviews', 'Lượt ôn tối đa mỗi ngày', 0, 9999)}
-    <div class="field col"><span>Mặt trước thẻ</span><select data-k="front"><option value="hanzi">Chữ Hán, đoán nghĩa</option><option value="meaning">Nghĩa tiếng Việt, nhớ chữ Hán</option></select></div>
     ${sw('imgFront', 'Hiện ảnh minh họa ở mặt trước')}
   </div>
+
+  <div class="label">Chiều ôn</div>
+  <div class="group">
+    <div class="field"><span>Hán → Việt<small>Nhìn chữ Hán, nhớ nghĩa. Luôn bật.</small></span><input type="checkbox" class="sw" checked disabled></div>
+    ${sw('dirVH', 'Việt → Hán', 'Nhìn nghĩa và âm Hán Việt, nhớ chữ Hán và pinyin.')}
+    ${sw('dirAu', 'Nghe → nghĩa', 'Chỉ nghe phát âm, nhớ nghĩa. Luyện kỹ năng nghe.')}
+  </div>
+  <p class="muted small" style="margin:0 4px 4px">Mỗi chiều có lịch ôn riêng. Chiều mới chỉ mở cho từ đã thuộc lần đầu, nên số thẻ không tăng gấp ba ngay.</p>
+
+  <div class="label">Chuỗi ngày học</div>
+  <div class="group">
+    <label class="field"><span>Chế độ nghỉ phép<small>${S.vacation != null ? `Đang nghỉ từ ${fmtDate(S.vacation)}. Khi tắt, lịch ôn được lùi lại đúng số ngày nghỉ.` : 'Đi xa vài ngày? Bật lên để giữ chuỗi ngày học và không bị dồn thẻ.'}</small></span><input type="checkbox" class="sw" id="vac" ${S.vacation != null ? 'checked' : ''}></label>
+  </div>
+  <p class="muted small" style="margin:0 4px 4px">Mỗi tháng có ${FREEZE_PER_MONTH} lượt đóng băng: lỡ quên học 1 ngày, chuỗi vẫn được giữ.</p>
 
   <div class="label">Nhắc học</div>
   <div class="group">
@@ -1239,7 +1625,8 @@ function renderSettings() {
   <p class="muted small" style="margin:0 4px 4px">Biểu tượng app trên màn hình chính cũng hiện số thẻ cần ôn (Android, Windows, iOS 16.4+).</p>
 
   <div class="label">Giao diện</div>
-  <div class="group">${seg('theme', 'Màu nền', [['dark', 'Tối'], ['light', 'Sáng'], ['auto', 'Theo máy']])}</div>
+  <div class="group">${seg('theme', 'Màu nền', [['dark', 'Tối'], ['light', 'Sáng'], ['auto', 'Theo máy']])}
+    ${sw('toneColor', 'Tô màu theo thanh điệu', '<span class="t1">thanh 1</span> · <span class="t2">thanh 2</span> · <span class="t3">thanh 3</span> · <span class="t4">thanh 4</span> · <span class="t5">thanh nhẹ</span>')}</div>
 
   <div class="label">Nâng cao (giống Anki)</div>
   <div class="group">
@@ -1251,7 +1638,8 @@ function renderSettings() {
 
   <div class="label">Sao lưu</div>
   <div class="group">
-    <button class="rowi" id="exp">${icon('export')}<div class="grow"><div class="t">Xuất bản sao lưu</div><div class="s">Dữ liệu chỉ nằm trên máy này</div></div></button>
+    <div class="field"><span>${icon('shield')}</span><span id="persist" class="small muted" style="flex:20">Đang kiểm tra…</span></div>
+    <button class="rowi" id="exp">${icon('export')}<div class="grow"><div class="t">Sao lưu ngay</div><div class="s">${S.lastBackup ? `Lần gần nhất: ${new Date(S.lastBackup).toLocaleDateString('vi-VN')}` : 'Chưa sao lưu lần nào'} · gồm từ, tiến độ, chuỗi ngày</div></div></button>
     <button class="rowi" id="imp">${icon('import')}<div class="grow"><div class="t">Khôi phục từ bản sao lưu</div></div></button>
     <button class="rowi" id="wipe" style="color:var(--red)">${icon('trash')}<div class="grow"><div class="t">Xóa toàn bộ dữ liệu</div></div></button>
   </div>
@@ -1261,10 +1649,18 @@ function renderSettings() {
     <p><b>Từ điển Trung – Việt:</b> CVDICT của Phong Phan, dịch từ CC-CEDICT, giấy phép CC BY-SA 4.0. Bản dịch có hỗ trợ của máy nên có thể còn chỗ chưa chính xác.</p>
     <p><b>Âm Hán Việt:</b> Hán Việt tự điển của Thiều Chửu, bản số hóa của dự án catusf/tudien (CC0).</p>
     <p><b>Giọng đọc người thật:</b> dự án audio-cmn (Hugo Lopez), giọng Yue Tan, giấy phép CC BY-SA.</p>
+    <p><b>Cấu tạo chữ, bộ thủ:</b> dữ liệu Make Me a Hanzi (Shaunak Kishore, từ Unihan và CJKlib), giấy phép LGPL v3. Tên 214 bộ thủ theo cách gọi Hán Việt thông dụng.</p>
+    <p><b>Lộ trình HSK 2025:</b> danh sách từ theo đề cương HSK 3.0, chia chủ đề dựa trên Từ lâm đồng nghĩa (同义词词林扩展版).</p>
   </div>
-  <p class="center small dim">Học Hán Tự · bản 3 · chạy offline</p>`;
+  <p class="center small dim">Học Hán Tự · bản 4 · chạy offline</p>`;
   fillVoiceSelect();
-  $('[data-k="front"]').value = S.front;
+  $('#vac').onchange = async e => { await setVacation(e.target.checked); toast(e.target.checked ? 'Đã bật nghỉ phép' : 'Đã tắt nghỉ phép, lịch ôn đã được lùi lại'); renderSettings(); };
+  (async () => {
+    const el = $('#persist'); let p = false;
+    try { p = navigator.storage && await navigator.storage.persisted(); } catch {}
+    if (el) el.innerHTML = p ? 'Trình duyệt đã cam kết giữ dữ liệu lâu dài. Vẫn nên sao lưu định kỳ để chuyển máy.'
+      : `Dữ liệu chỉ nằm trên máy này và trình duyệt có thể xóa nếu lâu không mở app.${isIOS() && !isStandalone() ? ' Hãy cài app vào màn hình chính và' : ' Hãy'} sao lưu mỗi tuần.`;
+  })();
   const save = async () => { await DB.set('settings', S); };
   view().querySelectorAll('[data-k]').forEach(el => el.onchange = async () => {
     const k = el.dataset.k; S[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value;
@@ -1292,18 +1688,11 @@ function renderSettings() {
       'SUMMARY:Ôn từ vựng tiếng Trung', `DESCRIPTION:Mở app Học Hán Tự để ôn bài. ${location.href.split('#')[0]}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Đến giờ ôn từ vựng tiếng Trung', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
   };
-  $('#exp').onclick = () => download(`hoc-han-tu-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({app: 'hoc-han-tu', v: 1, settings: S, cards}), 'application/json');
-  $('#imp').onclick = async () => {
-    const f = await pickFile('.json,application/json'); if (!f) return;
-    try {
-      const j = JSON.parse(await f.text()); if (!confirm(`Khôi phục ${j.cards?.length || 0} từ? Từ trùng sẽ bị ghi đè cả tiến độ.`)) return;
-      const res = await importRecords(j.cards || [], true); if (j.settings) { S = {...DEFAULTS, ...j.settings}; await DB.set('settings', S); applyTheme(); }
-      toast(`Đã khôi phục: thêm ${res.added}, cập nhật ${res.updated}`); go('home');
-    } catch (e) { toast('File không hợp lệ'); }
-  };
+  $('#exp').onclick = async () => { await exportBackup(); renderSettings(); };
+  $('#imp').onclick = importBackup;
   $('#wipe').onclick = async () => {
     if (!confirm('Xóa TẤT CẢ từ vựng và tiến độ học? Không thể hoàn tác.')) return;
-    await DB.clear(); cards = []; HIST.length = 0; day = {day: today(), newDone: 0, revDone: 0}; await DB.set('day', day); toast('Đã xóa'); go('home');
+    await DB.clear(); cards = []; HIST.length = 0; LOG = {}; await DB.set('log', LOG); day = {day: today(), newDone: 0, revDone: 0}; await DB.set('day', day); toast('Đã xóa'); go('home');
   };
 }
 
@@ -1319,11 +1708,17 @@ addEventListener('scroll', () => $('.top').classList.toggle('scrolled', scrollY 
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
   PROG = (await DB.get('prog')) || {};
   HISTW = (await DB.get('hist')) || [];
+  if (!S.firstUse) { S.firstUse = Date.now(); await DB.set('settings', S); }
   cards = (await DB.all()) || [];
   cards.forEach(c => { c.vidu = c.vidu || []; c.srs = c.srs || newSrs(); });
   await loadDay();
+  LOG = await DB.get('log');
+  if (!LOG) {   // lần đầu: dựng lịch sử từ lần học cuối của từng thẻ
+    LOG = {}; for (const c of cards) if (c.last) { const d = today(c.last); LOG[d] = (LOG[d] || 0) + 1; }
+    await DB.set('log', LOG);
+  }
   go('home');
-  loadAudioIndex();
+  loadAudioIndex(); loadChars();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await loadDay(); if (route === 'home') renderHome(); updateBadge(); } });

@@ -1,5 +1,5 @@
 // Lưu app vào máy để chạy offline
-const CACHE = 'hanzi-v5';
+const CACHE = 'hanzi-v6';
 const DATA = 'hanzi-data-v1';   // từ điển + file phát âm: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'content-grammar.js', 'manifest.webmanifest', 'sample-deck.json',
   'data/audio.txt', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // Từ điển và âm thanh: dùng bản đã lưu trước, chưa có thì tải về rồi lưu
-  if (/\/(data\/dict\.txt|data\/hanviet\.txt|audio\/)/.test(url.pathname)) {
+  if (/\/(data\/(dict|hanviet|chars|bothu)\.txt|data\/hsk2025\.tsv|audio\/)/.test(url.pathname)) {
     e.respondWith(caches.open(DATA).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => {
       if (r.ok) c.put(e.request, r.clone());
       return r;
