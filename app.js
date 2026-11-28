@@ -926,8 +926,9 @@ function setActions(list = []) {
   box.innerHTML = list.map((a, k) => `<button class="iconbtn" data-a="${k}" aria-label="${esc(a.label)}" title="${esc(a.label)}">${icon(a.icon)}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => list[+b.dataset.a].fn());
 }
-let navId = 0;   // tăng mỗi lần chuyển màn hình, để màn hình tải chậm không vẽ đè màn hình mới
+let navId = 0, updateReady = null;   // tăng mỗi lần chuyển màn hình, để màn hình tải chậm không vẽ đè màn hình mới
 function go(r, opts = {}) {
+  if (updateReady && r !== 'study' && r !== 'quiz') return updateReady();
   route = r; navId++;
   const b = 'back' in opts ? opts.back : DEFAULT_BACK[r];
   backFn = typeof b === 'function' ? b : b ? () => go(b) : null;
@@ -1801,7 +1802,20 @@ addEventListener('scroll', () => $('.top').classList.toggle('scrolled', scrollY 
   }
   go('home');
   loadAudioIndex(); loadChars();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    // Có bản mới thì tự tải lại để dùng ngay (trừ khi đang lật thẻ dở)
+    const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtl || reloaded) return;
+      const doReload = () => { if (reloaded) return; reloaded = true; location.reload(); };
+      if (route === 'study' && shown) toast('Đã có bản mới, app sẽ cập nhật khi bạn rời màn hình học', 4000);
+      else doReload();
+      updateReady = doReload; document.addEventListener('visibilitychange', () => { if (document.hidden) doReload(); });
+    });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await loadDay(); if (route === 'home') renderHome(); updateBadge(); } });
 })();
