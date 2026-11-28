@@ -11,6 +11,7 @@ Mã nguồn app Học Hán Tự do Claude viết cho người dùng. Dữ liệu
 | Lộ trình HSK 2025 (10.896 từ, 631 bài) | `data/hsk2025.tsv` | Danh sách từ đề cương HSK 3.0, chia chủ đề theo 同义词词林扩展版 | Dùng để học tập |
 | Font chữ Hán viết tay | `fonts/kai/` | [LXGW WenKai GB Screen](https://github.com/lxgw/LxgwWenKai-Screen) (bản web tách nhỏ từ npm `lxgw-wenkai-screen-webfont`) | SIL OFL 1.1, xem `fonts/kai/OFL.txt` |
 | Font chữ Hán hiện đại | `fonts/noto-sans-sc.woff2` | [Noto Sans SC](https://github.com/notofonts/noto-cjk), cắt còn 4.067 chữ (HSK + GB2312 cấp 1) | SIL OFL 1.1, xem `fonts/OFL-NotoSansSC.txt` |
+| Thứ tự nét viết (4.188 chữ) | `lib/hanzi-writer.min.js`, `data/strokes/` | [Hanzi Writer](https://github.com/chanind/hanzi-writer) (David Chanin, MIT) và dữ liệu nét `hanzi-writer-data` từ Make Me a Hanzi | Thư viện: MIT. Dữ liệu nét: Arphic Public License, xem `data/strokes/ARPHICPL.TXT` |
 | Giọng đọc người thật (8.569 từ HSK) | `audio/`, `data/audio.txt` | [audio-cmn](https://github.com/hugolpz/audio-cmn) của Hugo Lopez, giọng Yue Tan | [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 Ghi chú:

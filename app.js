@@ -837,6 +837,48 @@ function charPanel(ch) {
   </div></div>`;
 }
 
+/* ---------- Thứ tự nét viết (Hanzi Writer + dữ liệu nét Make Me a Hanzi) ---------- */
+let HWP = null;
+function loadHW() {
+  if (HWP) return HWP;
+  HWP = new Promise((ok, fail) => {
+    const s = document.createElement('script'); s.src = 'lib/hanzi-writer.min.js';
+    s.onload = () => ok(window.HanziWriter); s.onerror = () => { HWP = null; fail(new Error('hw')); };
+    document.head.appendChild(s);
+  });
+  return HWP;
+}
+const strokeLoader = (ch, done, err) => fetch('data/strokes/' + encodeURIComponent(ch) + '.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(done).catch(err);
+function strokeColors() {
+  const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue(k).trim();
+  return {strokeColor: v('--text'), radicalColor: v('--t2'), outlineColor: v('--surface-3'), highlightColor: v('--blue'), drawingColor: v('--text')};
+}
+/* Ô vẽ chữ có lưới chữ 米 */
+const strokeBoxes = (chars, size) => `<div class="strokes">${chars.map(ch => `<div class="scell"><div class="sbox" style="width:${size}px;height:${size}px" data-stroke="${esc(ch)}"></div><small data-scount="${esc(ch)}"></small></div>`).join('')}</div>`;
+async function mountStrokes(root, size, {auto = false} = {}) {
+  const boxes = [...root.querySelectorAll('[data-stroke]')]; if (!boxes.length) return [];
+  let HW; try { HW = await loadHW(); } catch { return []; }
+  const col = strokeColors(), ws = [];
+  for (const box of boxes) {
+    if (!box.isConnected) continue;
+    const ch = box.dataset.stroke;
+    const w = HW.create(box, ch, {
+      width: size, height: size, padding: Math.round(size * .06), showOutline: true, showCharacter: true,
+      strokeAnimationSpeed: 1.1, delayBetweenStrokes: 160, charDataLoader: strokeLoader, ...col,
+      onLoadCharDataSuccess: d => { const c = root.querySelector(`[data-scount="${CSS.escape(ch)}"]`); if (c) c.textContent = `${d.strokes.length} nét`; },
+      onLoadCharDataError: () => { box.classList.add('nodata'); box.textContent = ch; },
+    });
+    box._w = w; ws.push(w);
+    box.onclick = e => { e.stopPropagation(); w.animateCharacter(); };
+  }
+  if (auto) playStrokes(ws);
+  return ws;
+}
+async function playStrokes(ws) {
+  for (const w of ws) await new Promise(r => { try { w.animateCharacter({onComplete: r}); } catch { r(); } });
+}
+
 /* ---------- Lộ trình HSK 2025: cấp → chủ đề → bài ---------- */
 const HSK = {ready: null, lessons: new Map(), levels: []};
 function loadHsk() {
@@ -1135,11 +1177,28 @@ async function renderWord(opts) {
       ${e.length ? (card ? `<button class="btn" id="open">${icon('cards')}Mở thẻ của từ này</button>` : `<button class="btn primary" id="add">${icon('plus')}Thêm vào bộ thẻ</button>`) : ''}
       <a class="btn ghost" href="https://hanzii.net/search/word/${encodeURIComponent(simp)}?hl=vi" target="_blank" rel="noopener">${icon('external')}Xem ví dụ trên Hanzii</a>
     </div>
+    ${chars.length ? `<div class="label">Thứ tự nét viết</div><div class="panel spanel">${strokeBoxes([...new Set(chars)], 132)}
+      <div class="btns" style="margin-top:12px"><button class="btn sm" id="sPlay">${icon('play')}Xem lại cách viết</button><button class="btn sm" id="sQuiz">${icon('edit')}Tập viết</button></div>
+      <p class="small dim" id="sMsg" style="margin:8px 0 0">Chạm vào từng chữ để xem lại. Nét màu cam là bộ thủ.</p></div>` : ''}
     ${chars.some(ch => CH.map.has(ch)) ? `<div class="label">Cấu tạo chữ, bộ thủ</div>${[...new Set(chars)].map(charPanel).join('')}` : ''}
     ${charsHtml}${related}
     <p class="small dim" style="margin-top:16px">Nghĩa tiếng Việt từ CVDICT (dịch máy từ CC-CEDICT, có thể chưa chính xác). Âm Hán Việt theo Thiều Chửu.</p>`;
   bindCommon();
   view().querySelectorAll('[data-word]').forEach(b => b.onclick = () => go('word', {w: b.dataset.word, back: () => go('word', self)}));
+  if (chars.length) mountStrokes(view(), 132, {auto: true}).then(ws => {
+    if (!ws.length) return;
+    $('#sPlay') && ($('#sPlay').onclick = () => { ws.forEach(w => w.showCharacter()); playStrokes(ws); });
+    $('#sQuiz') && ($('#sQuiz').onclick = () => {
+      $('#sMsg').textContent = 'Viết từng nét vào ô theo đúng thứ tự. Sai 2 lần sẽ có gợi ý.';
+      let k = 0;
+      const next = () => {
+        if (k >= ws.length) { $('#sMsg').textContent = 'Bạn đã viết xong. Bấm “Tập viết” để luyện lại.'; return; }
+        const w = ws[k++];
+        w.quiz({showHintAfterMisses: 2, onComplete: s => { toast(s.totalMistakes ? `Xong “${s.character}”, sai ${s.totalMistakes} lần` : `Viết đúng “${s.character}”`); next(); }});
+      };
+      ws.forEach(w => w.hideCharacter()); next();
+    });
+  });
   $('#add') && ($('#add').onclick = async () => {
     const info = dictInfo(simp); if (!info) return;
     const res = await importRecords([info]);
@@ -1240,6 +1299,7 @@ function backHtml(c, d) {
     </div>
     <div class="sect"><h3>Phân tích</h3>
       ${c.phantich ? `<div class="txt">${esc(c.phantich)}</div>` : `<div class="txt hz">${chars.map(ch => `<a href="#" data-w="${esc(ch)}">${esc(ch)}</a>`).join(' + ')}</div>`}</div>
+    ${chars.length ? `<div class="sect"><h3>Thứ tự nét · chạm để xem</h3>${strokeBoxes([...new Set(chars)], 88)}</div>` : ''}
     ${CH.map.size && chars.some(ch => CH.map.has(ch)) ? `<div class="sect"><h3>Bộ thủ, cấu tạo</h3>${[...new Set(chars)].map(charLine).join('')}</div>` : ''}
     ${c.meonho ? `<div class="sect"><h3>Mẹo nhớ</h3><div class="txt">${esc(c.meonho)}</div></div>` : ''}
     ${c.vidu.length ? `<div class="sect"><h3>Ví dụ</h3>${c.vidu.map(e => exRow(e.zh, e.py, e.vi)).join('')}</div>` : ''}
@@ -1305,6 +1365,7 @@ function drawCard() {
   const id = cur.id, d = curDir;
   returnHook = () => go('study', {card: id, dir: d, revealed: true});
   bindCommon(el);
+  if (shown) mountStrokes(el, 88);
   $('#memeCur') && ($('#memeCur').onclick = e => { e.stopPropagation(); window.open(memeLinks(cur.hanzi).baidu, '_blank'); });
 }
 function drawAnswers() {
@@ -1660,6 +1721,7 @@ function renderSettings() {
     <p><b>Giọng đọc người thật:</b> dự án audio-cmn (Hugo Lopez), giọng Yue Tan, giấy phép CC BY-SA.</p>
     <p><b>Cấu tạo chữ, bộ thủ:</b> dữ liệu Make Me a Hanzi (Shaunak Kishore, từ Unihan và CJKlib), giấy phép LGPL v3. Tên 214 bộ thủ theo cách gọi Hán Việt thông dụng.</p>
     <p><b>Font chữ Hán:</b> LXGW WenKai GB Screen (LXGW) và Noto Sans SC (Google, Adobe), giấy phép SIL Open Font License 1.1.</p>
+    <p><b>Thứ tự nét viết:</b> thư viện Hanzi Writer (David Chanin, MIT) với dữ liệu nét của Make Me a Hanzi (Arphic Public License).</p>
     <p><b>Lộ trình HSK 2025:</b> danh sách từ theo đề cương HSK 3.0, chia chủ đề dựa trên Từ lâm đồng nghĩa (同义词词林扩展版).</p>
   </div>
   <p class="center small dim">Học Hán Tự · bản 4 · chạy offline</p>`;
