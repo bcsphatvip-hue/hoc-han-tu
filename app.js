@@ -802,6 +802,23 @@ function loadChars() {
   }).catch(() => { CH.ready = null; });
   return CH.ready;
 }
+/* ---------- Hình minh họa tự gợi ý: emoji theo chú thích Unicode CLDR (data/emoji.txt) ---------- */
+const EMO = {ready: null, z: new Map(), v: new Map()};
+function loadEmoji() {
+  if (EMO.ready) return EMO.ready;
+  EMO.ready = fetch('data/emoji.txt').then(r => r.ok ? r.text() : '').then(t => {
+    for (const l of t.split('\n')) { const [p, k, e] = l.split('\t'); if (e) (p === 'z' ? EMO.z : EMO.v).set(k, e); }
+  }).catch(() => { EMO.ready = null; });
+  return EMO.ready;
+}
+function autoEmoji(c) {
+  const h = (c.hanzi || '').trim();
+  if (EMO.z.has(h)) return EMO.z.get(h);
+  if (c.tuloai && !/danh/i.test(c.tuloai)) return '';      // nghĩa tiếng Việt chỉ tin khi là danh từ
+  const first = (c.nghia || '').split(/[;,，；/]/)[0].replace(/\([^)]*\)/g, '').trim().toLowerCase();
+  if (!first) return '';
+  return EMO.v.get(first) || EMO.v.get(first.replace(/^(con|quả|trái|cái|chiếc|tờ|cuốn|quyển) /, '')) || '';
+}
 const IDC = {'⿰': 'trái – phải', '⿱': 'trên – dưới', '⿲': 'trái – giữa – phải', '⿳': 'trên – giữa – dưới', '⿴': 'bao quanh', '⿵': 'bao từ trên',
   '⿶': 'bao từ dưới', '⿷': 'bao từ trái', '⿸': 'bao trên trái', '⿹': 'bao trên phải', '⿺': 'bao dưới trái', '⿻': 'đan xen'};
 const CTYPE = {h: 'Hình thanh', y: 'Hội ý', t: 'Tượng hình'};
@@ -926,8 +943,9 @@ function setActions(list = []) {
   box.innerHTML = list.map((a, k) => `<button class="iconbtn" data-a="${k}" aria-label="${esc(a.label)}" title="${esc(a.label)}">${icon(a.icon)}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => list[+b.dataset.a].fn());
 }
+let navId = 0;   // tăng mỗi lần chuyển màn hình, để màn hình tải chậm không vẽ đè màn hình mới
 function go(r, opts = {}) {
-  route = r;
+  route = r; navId++;
   const b = 'back' in opts ? opts.back : DEFAULT_BACK[r];
   backFn = typeof b === 'function' ? b : b ? () => go(b) : null;
   document.body.classList.toggle('studying', r === 'study' || r === 'quiz');
@@ -1002,7 +1020,7 @@ function renderHome() {
   $('#go').onclick = () => { timer = null; sessionDone = 0; go('study'); };
   view().querySelectorAll('[data-min]').forEach(b => b.onclick = () => { timer = {end: Date.now() + b.dataset.min * MIN, min: +b.dataset.min}; sessionDone = 0; go('study'); });
   view().querySelectorAll('[data-to]').forEach(b => b.onclick = () => go(b.dataset.to, {back: 'home'}));
-  $('#bk') && ($('#bk').onclick = async () => { await exportBackup(); renderHome(); });
+  $('#bk') && ($('#bk').onclick = async () => { await exportBackup(); if (route === 'home') renderHome(); });
   $('#toImport') && ($('#toImport').onclick = () => go('import', {back: 'home'}));
   $('#sample') && ($('#sample').onclick = loadSample);
   updateBadge();
@@ -1023,10 +1041,10 @@ async function loadSample() {
 /* ---------- Màn hình lộ trình ---------- */
 let pathLv = 'HSK1';
 async function renderPath(opts = {}) {
-  setTitle('Lộ trình HSK 2025'); returnHook = null;
+  setTitle('Lộ trình HSK 2025'); returnHook = null; const my = navId;
   view().innerHTML = `<div class="loading"><span class="spin"></span>Đang tải lộ trình…</div>`;
-  try { await loadHsk(); } catch { view().innerHTML = `<div class="empty">${icon('info')}Không tải được lộ trình. Kiểm tra kết nối mạng.</div>`; return; }
-  if (route !== 'path') return;
+  try { await loadHsk(); } catch { if (navId === my) view().innerHTML = `<div class="empty">${icon('info')}Không tải được lộ trình. Kiểm tra kết nối mạng.</div>`; return; }
+  if (navId !== my) return;
   if (opts.lv) pathLv = opts.lv;
   if (!HSK.levels.includes(pathLv)) pathLv = HSK.levels[0];
   const deck = new Map(cards.map(c => [c.hanzi, c]));
@@ -1053,7 +1071,9 @@ async function renderPath(opts = {}) {
   $('#cont') && ($('#cont').onclick = () => go('lesson', {bai: next.bai}));
 }
 async function renderLesson(opts) {
-  await loadHsk();
+  const my = navId;
+  try { await loadHsk(); } catch { if (navId === my) view().innerHTML = `<div class="empty">${icon('info')}Không tải được lộ trình. Kiểm tra kết nối mạng.</div>`; return; }
+  if (navId !== my) return;
   const L = HSK.lessons.get(opts.bai); if (!L) return go('path');
   const self = {bai: L.bai, back: backFn};
   returnHook = () => go('lesson', self);
@@ -1134,10 +1154,10 @@ function drawDictResults(box) {
 }
 
 async function renderWord(opts) {
-  const w = opts.w; setTitle(w);
+  const w = opts.w, my = navId; setTitle(w);
   view().innerHTML = `<div class="loading"><span class="spin"></span>Đang tải từ điển…</div>`;
-  try { await Promise.all([loadDict(), loadChars()]); } catch { view().innerHTML = `<div class="empty">${icon('info')}Không tải được từ điển. Kiểm tra kết nối mạng.</div>`; return; }
-  if (route !== 'word') return;
+  try { await Promise.all([loadDict(), loadChars()]); } catch { if (navId === my) view().innerHTML = `<div class="empty">${icon('info')}Không tải được từ điển. Kiểm tra kết nối mạng.</div>`; return; }
+  if (navId !== my) return;
   const e = entriesOf(w), simp = e.length ? D.s[e[0]] : w;
   const trad = [...new Set(e.map(i => D.t[i]).filter(Boolean))].join(', ');
   const chars = [...simp].filter(isHan);
@@ -1269,10 +1289,13 @@ function renderQuiz() {
 let cur = null, curDir = 'hv', shown = false, revealed = false, sessionDone = 0, flipping = false, busy = false;
 let timer = null, tick = null;   // timer: {end, min} khi học theo phút
 const HIST = [];   // các lần chấm điểm gần nhất, để hoàn tác
-function illusHtml(c) {
-  if (c.image) return `<div class="illus"><img src="${esc(c.image)}" alt="Minh họa ${esc(c.hanzi)}" onerror="this.parentNode.innerHTML='<div class=&quot;emo&quot;>${esc(c.emoji || '')}</div>'"></div>`;
+function illusHtml(c, back) {
+  if (c.image) return `<div class="illus"><img src="${esc(c.image)}" alt="Minh họa ${esc(c.hanzi)}" onerror="this.parentNode.innerHTML='<div class=&quot;emo&quot;>${esc(c.emoji || autoEmoji(c))}</div>'"></div>`;
   if (c.emoji) return `<div class="illus"><div class="emo">${esc(c.emoji)}</div></div>`;
-  return '';
+  if (!back) return '';     // hình tự gợi ý chỉ hiện ở mặt sau để không lộ nghĩa
+  const a = autoEmoji(c);
+  if (a) return `<div class="illus"><div class="emo" title="Hình gợi ý tự động">${esc(a)}</div></div>`;
+  return `<div class="illus"><button class="addimg" id="addImg">${icon('image')}Thêm hình minh họa</button></div>`;
 }
 function frontHtml(c, d) {
   const hint = `<div class="hint">${icon('flip')}Chạm để lật thẻ</div>`;
@@ -1288,7 +1311,7 @@ function backHtml(c, d) {
   const long = (c.nghia || '').length > 40;
   const notes = sandhiNotes(c.hanzi, c.pinyin);
   return `<div class="back">
-    ${!S.imgFront || d === 'au' ? illusHtml(c) : ''}
+    ${illusHtml(c, true)}
     <div class="head">
       <div class="hz">${colorHanzi(c.hanzi, c.pinyin)}</div>
       <p class="pinyin">${colorPy(c.pinyin) || '<span class="dim">(chưa có pinyin)</span>'}</p>
@@ -1366,6 +1389,8 @@ function drawCard() {
   returnHook = () => go('study', {card: id, dir: d, revealed: true});
   bindCommon(el);
   if (shown) mountStrokes(el, 88);
+  if (shown && !EMO.z.size) loadEmoji().then(() => { if (cur && cur.id === id && shown && $('#addImg') && autoEmoji(cur)) drawCard(); });
+  $('#addImg') && ($('#addImg').onclick = e => { e.stopPropagation(); editCur(); });
   $('#memeCur') && ($('#memeCur').onclick = e => { e.stopPropagation(); window.open(memeLinks(cur.hanzi).baidu, '_blank'); });
 }
 function drawAnswers() {
@@ -1493,7 +1518,7 @@ function renderEdit(opts = {}) {
     <p class="muted small">Tìm một meme hoặc ảnh hợp với từ, lưu hoặc sao chép ảnh, rồi quay lại bấm “Chọn ảnh” hoặc “Dán ảnh”.</p>
     <div class="btns"><button class="btn sm" id="baidu">${icon('external')}Meme Baidu</button><button class="btn sm" id="google">${icon('external')}Google Ảnh</button></div>
     <div class="btns" style="margin-top:8px"><button class="btn sm" id="pick">${icon('image')}Chọn ảnh</button><button class="btn sm" id="paste">${icon('clipboard')}Dán ảnh</button><button class="btn sm ghost" id="rmimg">${icon('trash')}Xóa ảnh</button></div>
-    ${field('emoji', 'Emoji (dùng khi chưa có ảnh)', '💻')}
+    ${field('emoji', 'Emoji (dùng khi chưa có ảnh)', (c.hanzi && autoEmoji(c)) || '💻')}
   </div>
   <button class="btn primary block" id="save">${icon('check')}Lưu</button>
   ${isNew ? '' : `<div class="group" style="margin-top:12px">
@@ -1509,8 +1534,10 @@ function renderEdit(opts = {}) {
     const tmp = {hanzi: h}; for (const k of ['pinyin', 'hanviet', 'nghia', 'phantich']) tmp[k] = val(k);
     if (!fillFromDict(tmp)) return toast(dictInfo(h) ? 'Các ô đã có nội dung, không cần điền' : 'Từ điển không có từ này');
     for (const k of ['pinyin', 'hanviet', 'nghia', 'phantich']) inp(k).value = tmp[k] || '';
-    toast('Đã điền từ từ điển. Kiểm tra lại rồi bấm Lưu.');
+    emoPh(); toast('Đã điền từ từ điển. Kiểm tra lại rồi bấm Lưu.');
   };
+  const emoPh = () => { inp('emoji').placeholder = autoEmoji({hanzi: val('hanzi'), nghia: val('nghia'), tuloai: val('tuloai')}) || '💻'; };
+  for (const k of ['hanzi', 'nghia', 'tuloai']) inp(k).addEventListener('change', emoPh);
   $('#look').onclick = () => { const h = val('hanzi'); if (h) { const b = backFn, id = c.id; go('word', {w: h, back: () => go('edit', {id, hanzi: h, back: b})}); } };
   $('#baidu').onclick = () => window.open(memeLinks(val('hanzi') || c.hanzi).baidu, '_blank');
   $('#google').onclick = () => window.open(memeLinks(val('hanzi') || c.hanzi).google, '_blank');
@@ -1586,7 +1613,7 @@ function renderImport() {
         if (ch.length) await DB.putMany(ch);
       } catch {}
     }
-    toast(`Thêm ${res.added} từ mới, cập nhật ${res.updated} từ${filled ? `, điền ${filled} từ từ từ điển` : ''}`, 4000); renderImport();
+    toast(`Thêm ${res.added} từ mới, cập nhật ${res.updated} từ${filled ? `, điền ${filled} từ từ từ điển` : ''}`, 4000); if (route === 'import') renderImport();
   };
   $('#file').onclick = async () => {
     const f = await pickFile(''); if (!f) return;
@@ -1611,7 +1638,7 @@ function renderImport() {
     toast('Đang tải từ điển…', 8000);
     try { await loadDict(); } catch { return toast('Không tải được từ điển'); }
     const ch = noBasic.filter(fillFromDict); await DB.putMany(ch);
-    toast(`Đã điền thông tin cho ${ch.length} từ`); renderImport();
+    toast(`Đã điền thông tin cho ${ch.length} từ`); if (route === 'import') renderImport();
   };
   $('#tpl').onclick = () => download('mau-tu-vung.csv', '﻿hanzi,pinyin,hanviet,nghia,tuloai,phantich,meonho,vidu,emoji,anh,tags\n' +
     '"电脑","diànnǎo","điện não","máy tính","danh từ","电 (diàn – điện) + 脑 (nǎo – não: bộ não)","Bộ não chạy bằng điện","我的电脑坏了。 | Wǒ de diànnǎo huài le. | Máy tính của tôi hỏng rồi. || 我用电脑工作。 | Wǒ yòng diànnǎo gōngzuò. | Tôi làm việc bằng máy tính.","💻","","công sở"\n', 'text/csv');
@@ -1722,6 +1749,7 @@ function renderSettings() {
     <p><b>Cấu tạo chữ, bộ thủ:</b> dữ liệu Make Me a Hanzi (Shaunak Kishore, từ Unihan và CJKlib), giấy phép LGPL v3. Tên 214 bộ thủ theo cách gọi Hán Việt thông dụng.</p>
     <p><b>Font chữ Hán:</b> LXGW WenKai GB Screen (LXGW) và Noto Sans SC (Google, Adobe), giấy phép SIL Open Font License 1.1.</p>
     <p><b>Thứ tự nét viết:</b> thư viện Hanzi Writer (David Chanin, MIT) với dữ liệu nét của Make Me a Hanzi (Arphic Public License).</p>
+    <p><b>Hình minh họa tự gợi ý:</b> emoji chọn theo chú thích tiếng Trung, tiếng Việt của Unicode CLDR (Unicode License v3). Ảnh hiển thị theo font emoji của máy.</p>
     <p><b>Lộ trình HSK 2025:</b> danh sách từ theo đề cương HSK 3.0, chia chủ đề dựa trên Từ lâm đồng nghĩa (同义词词林扩展版).</p>
   </div>
   <p class="center small dim">Học Hán Tự · bản 4 · chạy offline</p>`;
@@ -1731,7 +1759,7 @@ function renderSettings() {
     view().querySelectorAll('[data-font]').forEach(x => x.classList.toggle('on', x === b));
   });
   if (!$('#kaiCss')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="kaiCss" href="fonts/kai.css">');   // để xem trước
-  $('#vac').onchange = async e => { await setVacation(e.target.checked); toast(e.target.checked ? 'Đã bật nghỉ phép' : 'Đã tắt nghỉ phép, lịch ôn đã được lùi lại'); renderSettings(); };
+  $('#vac').onchange = async e => { await setVacation(e.target.checked); toast(e.target.checked ? 'Đã bật nghỉ phép' : 'Đã tắt nghỉ phép, lịch ôn đã được lùi lại'); if (route === 'settings') renderSettings(); };
   (async () => {
     const el = $('#persist'); let p = false;
     try { p = navigator.storage && await navigator.storage.persisted(); } catch {}
@@ -1765,7 +1793,7 @@ function renderSettings() {
       'SUMMARY:Ôn từ vựng tiếng Trung', `DESCRIPTION:Mở app Học Hán Tự để ôn bài. ${location.href.split('#')[0]}`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Đến giờ ôn từ vựng tiếng Trung', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'), 'text/calendar');
   };
-  $('#exp').onclick = async () => { await exportBackup(); renderSettings(); };
+  $('#exp').onclick = async () => { await exportBackup(); if (route === 'settings') renderSettings(); };
   $('#imp').onclick = importBackup;
   $('#wipe').onclick = async () => {
     if (!confirm('Xóa TẤT CẢ từ vựng và tiến độ học? Không thể hoàn tác.')) return;
@@ -1795,7 +1823,7 @@ addEventListener('scroll', () => $('.top').classList.toggle('scrolled', scrollY 
     await DB.set('log', LOG);
   }
   go('home');
-  loadAudioIndex(); loadChars();
+  loadAudioIndex(); loadChars(); loadEmoji();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   document.addEventListener('visibilitychange', async () => { if (!document.hidden) { await loadDay(); if (route === 'home') renderHome(); updateBadge(); } });

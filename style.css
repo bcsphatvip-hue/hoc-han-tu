@@ -241,6 +241,11 @@ input.sw:checked::after { transform: translateX(18px); }
 .illus { margin-bottom: 14px; }
 .illus img { max-width: 100%; max-height: 190px; border-radius: 14px; display: block; margin: 0 auto; }
 .illus .emo { font-size: 50px; line-height: 1; }
+.back .illus { text-align: center; }
+.back .illus .emo { font-size: 64px; }
+.addimg { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px dashed var(--line-2);
+  background: transparent; color: var(--text-3); font: inherit; font-size: 13px; cursor: pointer; }
+.addimg .ic { width: 15px; height: 15px; }
 .back { width: 100%; text-align: left; cursor: auto; user-select: text; -webkit-user-select: text; }
 .back .head { text-align: center; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .back .head .hz { font-size: 50px; line-height: 1.15; }

@@ -13,9 +13,10 @@ Mã nguồn app Học Hán Tự do Claude viết cho người dùng. Dữ liệu
 | Font chữ Hán hiện đại | `fonts/noto-sans-sc.woff2` | [Noto Sans SC](https://github.com/notofonts/noto-cjk), cắt còn 4.067 chữ (HSK + GB2312 cấp 1) | SIL OFL 1.1, xem `fonts/OFL-NotoSansSC.txt` |
 | Thứ tự nét viết (4.188 chữ) | `lib/hanzi-writer.min.js`, `data/strokes/` | [Hanzi Writer](https://github.com/chanind/hanzi-writer) (David Chanin, MIT) và dữ liệu nét `hanzi-writer-data` từ Make Me a Hanzi | Thư viện: MIT. Dữ liệu nét: Arphic Public License, xem `data/strokes/ARPHICPL.TXT` |
 | Giọng đọc người thật (8.569 từ HSK) | `audio/`, `data/audio.txt` | [audio-cmn](https://github.com/hugolpz/audio-cmn) của Hugo Lopez, giọng Yue Tan | [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Hình minh họa tự gợi ý (emoji) | `data/emoji.txt` | Chú thích emoji tiếng Trung, tiếng Việt của [Unicode CLDR](https://cldr.unicode.org/) (`cldr-annotations-full`), lọc bằng `tools/build-emoji.py` | [Unicode License v3](https://www.unicode.org/license.txt), xem `data/LICENSE-unicode-cldr.txt` |
 
 Ghi chú:
 - Nghĩa trong CVDICT được dịch có hỗ trợ của máy nên có thể còn chỗ chưa chính xác.
 - `data/dict.txt` đã được chuyển định dạng (pinyin số → pinyin có dấu, tham chiếu `个[ge4]` → `个 (gè)`), vẫn theo giấy phép CC BY-SA 4.0.
 - File âm thanh được đổi tên theo chữ Hán (`audio/学习.mp3`), nội dung giữ nguyên.
-- Script chuyển đổi: `tools/build-data.py`, `tools/build-chars.py`, `tools/build-hsk.py`.
+- Script chuyển đổi: `tools/build-data.py`, `tools/build-chars.py`, `tools/build-hsk.py`, `tools/build-emoji.py`.
