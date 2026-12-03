@@ -1,5 +1,5 @@
 // Ôn Lướt: lưu app vào máy để mở được khi không có mạng
-const CACHE = 'onluot-v3';
+const CACHE = 'onluot-v4';
 const DATA = 'onluot-data-v1';   // nét viết, âm thanh, font: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'data/truyen.json',
   'data/hsk1.json', 'data/hsk2.json', 'data/hsk3.json', '../lib/hanzi-writer.min.js', '../content-grammar.js',
