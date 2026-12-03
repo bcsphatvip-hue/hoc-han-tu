@@ -107,3 +107,14 @@ textarea { min-height: 180px; }
 pre.fmt { background: #f6f6f6; padding: 10px; border-radius: 8px; white-space: pre-wrap; font-size: 14px; }
 .ex .p[data-say] { cursor: pointer; }
 .ex .p[data-say]::after { content: " 🔊"; font-size: 13px; filter: grayscale(1); }
+.bad { color: #c00; text-decoration: line-through; }
+.good { color: #0a7d2c; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+.cmp { letter-spacing: .02em; }
+.why { margin: 4px 0 0; padding-left: 20px; }
+.why li { margin: 4px 0; }
+.okmsg { color: #0a7d2c; font-weight: 600; margin-bottom: 6px; }
+.ws > div { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ws .zh { font-size: 20px; }
+.gp { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.q .res .p[data-say] { cursor: pointer; }
+.q .res .p[data-say]::after { content: " 🔊"; font-size: 13px; filter: grayscale(1); }
