@@ -39,6 +39,7 @@ main { max-width: 720px; margin: 0 auto; }
 .row .w span:active { background: #eee; }
 .row .show { flex: none; min-width: 92px; padding: 10px 12px; border: 1px solid #000; border-radius: 10px; font-size: 15px; }
 .row.open .show { background: #000; color: #fff; }
+.row .nho { flex: none; margin-left: 6px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--mute); }
 .row .miss { position: absolute; left: 4px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #000; }
 .ans { padding: 0 16px 12px; }
 .ans .py { font-size: 19px; cursor: pointer; }
