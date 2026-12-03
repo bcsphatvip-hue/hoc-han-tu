@@ -12,6 +12,7 @@ const store = {
 };
 const miss = store.get('miss', {});           // số lần phải bấm "Hiển thị" cho mỗi từ
 const scrolls = store.get('scroll', {});
+const known = store.get('nho', {});          // từ đã bấm "Nhớ": không hiện lại trong danh sách
 let fs = store.get('fs', 30);
 document.documentElement.style.setProperty('--fs', fs + 'px');
 
@@ -64,8 +65,9 @@ function autoStory(ch, d) {
 let AUDIO = null;
 const player = new Audio();
 async function say(text) {
+  player.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (!AUDIO) AUDIO = await fetch('../data/audio.txt').then(r => r.text()).then(t => new Set(t.split('\n').map(s => s.trim()))).catch(() => new Set());
-  if (AUDIO.has(text)) { player.src = '../audio/' + encodeURIComponent(text) + '.mp3'; player.play().catch(() => tts(text)); }
+  if (AUDIO.has(text)) { player.src = '../audio/' + encodeURIComponent(text) + '.mp3'; player.play().catch(e => { if (e.name !== 'AbortError') tts(text); }); }
   else tts(text);
 }
 function tts(text) {
@@ -89,6 +91,7 @@ async function route() {
   const id = ++navId; closeSheet(); saveScroll = null;
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   tabs.hidden = true; view.innerHTML = '';
+  ['onclick', 'onpointerdown', 'onpointermove', 'onpointerup', 'onpointercancel', 'onpointerleave', 'oncontextmenu'].forEach(k => view[k] = null);
   try {
     if (p[0] === 'g' && group(p[1])) {
       const g = group(p[1]); const t = p[2] || 'tu-vung';
@@ -136,26 +139,30 @@ function home() {
 }
 
 /* ---------- Từ vựng: danh sách lướt ---------- */
-let showAll = false, onlyMiss = false;
+let showAll = false, mode = '';   // mode: '' = từ đang học, 'm' = từ hay quên, 'k' = từ đã nhớ
 const seen = new Set();
 async function vocab(g, id) {
   const ls = await lessons(g); if (id !== navId) return;
-  const rows = (l, li) => l.w.map((w, wi) => (!onlyMiss || miss[w.h]) ? `
+  const pick = w => mode === 'k' ? known[w.h] : !known[w.h] && (mode !== 'm' || miss[w.h]);
+  const rows = (l, li) => l.w.map((w, wi) => pick(w) ? `
     <div class="row${showAll ? ' open' : ''}" data-l="${li}" data-i="${wi}">
       ${miss[w.h] ? '<i class="miss" title="Đã từng quên"></i>' : ''}
-      <div class="main"><div class="w zh">${hanSpans(w.h)}</div><button class="show">Hiển thị</button></div>
+      <div class="main"><div class="w zh">${hanSpans(w.h)}</div><button class="show">Hiển thị</button><button class="nho">${mode === 'k' ? 'Học lại' : 'Nhớ'}</button></div>
       ${showAll ? ansHtml(w) : ''}<i class="hold"></i></div>` : '').join('');
-  const total = ls.reduce((s, l) => s + l.w.length, 0), nMiss = ls.reduce((s, l) => s + l.w.filter(w => miss[w.h]).length, 0);
+  const cnt = f => ls.reduce((s, l) => s + l.w.filter(f).length, 0);
+  const total = cnt(w => !known[w.h]), nMiss = cnt(w => miss[w.h] && !known[w.h]), nKnown = cnt(w => known[w.h]);
   view.innerHTML = `
     <div class="bar"><button class="pill${showAll ? ' on' : ''}" id="all">Hiện hết đáp án</button>
-      <button class="pill${onlyMiss ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button></div>
-    <div class="tip">${total} từ · Bấm <b>Hiển thị</b> khi quên · Giữ 3 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo</div>
+      <button class="pill${mode === 'm' ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button>
+      <button class="pill${mode === 'k' ? ' on' : ''}" id="ok">Đã nhớ (<span id="nk">${nKnown}</span>)</button></div>
+    <div class="tip">${mode === 'k' ? `${nKnown} từ đã nhớ · Bấm <b>Học lại</b> để đưa từ về danh sách học` : `${total} từ · Bấm <b>Hiển thị</b> khi quên · Bấm <b>Nhớ</b> để ẩn từ đã thuộc · Giữ 3 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo`}</div>
     ${ls.map((l, li) => { const r = rows(l, li); return r ? `<div class="lesson">${esc(l.t)}</div>${r}<a class="endl" href="#/g/${g.id}/ex/${li}">Làm bài tập ${esc(l.t.split(' · ')[0])} (dịch Việt → Trung) ›</a>` : ''; }).join('')
-      || '<p class="note">Chưa có từ nào bạn từng phải bấm Hiển thị.</p>'}`;
+      || `<p class="note">${mode === 'k' ? 'Chưa có từ nào được đánh dấu đã nhớ.' : mode === 'm' ? 'Chưa có từ nào bạn từng phải bấm Hiển thị.' : 'Bạn đã nhớ hết từ của phần này. Xem lại ở mục Đã nhớ.'}</p>`}`;
   $('#all').onclick = () => { showAll = !showAll; route(); };
-  $('#om').onclick = () => { onlyMiss = !onlyMiss; scrolls[g.id] = 0; route(); };
+  const setMode = m => { mode = mode === m ? '' : m; if (mode) scrolls[g.id + '-' + mode] = 0; route(); };
+  $('#om').onclick = () => setMode('m'); $('#ok').onclick = () => setMode('k');
   bindRows(view, (li, wi) => ls[li].w[wi]);
-  const k = g.id + (onlyMiss ? '-m' : '');
+  const k = g.id + (mode ? '-' + mode : '');
   requestAnimationFrame(() => { scrollTo(0, scrolls[k] || 0); saveScroll = {k}; });
 }
 const ansHtml = w => `<div class="ans"><span class="py" data-say="${esc(w.h)}">${esc(w.p || '')}</span>${w.v ? `<span class="hv">${esc(w.v)}</span>` : ''}
@@ -166,8 +173,8 @@ const exHtml = w => w.e ? `<div class="ex"><div class="z zh">${hanSpans(w.e[0])}
 function bindRows(root, getW) {
   let press = null, fired = false;
   const cancel = () => { if (press) { clearTimeout(press.t); press.bar.classList.remove('go'); press = null; } };
-  root.addEventListener('pointerdown', e => {
-    const row = e.target.closest('.row'); if (!row || e.target.closest('.show') || e.button > 0) return;
+  root.onpointerdown = e => {
+    const row = e.target.closest('.row'); if (!row || e.target.closest('.show, .nho') || e.button > 0) return;
     cancel(); fired = false;
     const bar = $('.hold', row); bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go');
     press = {row, bar, x: e.clientX, y: e.clientY, t: setTimeout(() => {
@@ -176,16 +183,22 @@ function bindRows(root, getW) {
       if (old) old.remove(); else $('.hold', row).insertAdjacentHTML('beforebegin', exHtml(w));
       if (navigator.vibrate) navigator.vibrate(15);
     }, 3000)};
-  });
-  root.addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => root.addEventListener(t, cancel));
-  root.addEventListener('contextmenu', e => { if (e.target.closest('.row')) e.preventDefault(); });
-  root.addEventListener('click', e => {
+  };
+  root.onpointermove = e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); };
+  root.onpointerup = root.onpointercancel = root.onpointerleave = cancel;
+  root.oncontextmenu = e => { if (e.target.closest('.row')) e.preventDefault(); };
+  root.onclick = e => {
     if (fired) { fired = false; e.preventDefault(); return; }
     const row = e.target.closest('.row'); if (!row) return;
     const w = getW(+row.dataset.l, +row.dataset.i);
     const sp = e.target.closest('[data-say]'); if (sp) return say(sp.dataset.say);
     const c = e.target.closest('span[data-c]'); if (c) return openChar(c.dataset.c, e.target.closest('.ex') ? null : w);
+    if (e.target.closest('.nho')) {
+      if (known[w.h]) delete known[w.h]; else known[w.h] = Date.now();
+      store.set('nho', known); row.remove();
+      const nk = $('#nk'); if (nk) nk.textContent = +nk.textContent + (mode === 'k' ? -1 : 1);
+      return;
+    }
     if (e.target.closest('.show')) {
       const a = $('.ans', row);
       if (a) { a.remove(); row.classList.remove('open'); return; }
@@ -193,7 +206,7 @@ function bindRows(root, getW) {
       if (!seen.has(w.h)) { seen.add(w.h); miss[w.h] = (miss[w.h] || 0) + 1; store.set('miss', miss);
         if (!$('.miss', row)) row.insertAdjacentHTML('afterbegin', '<i class="miss"></i>'); }
     }
-  });
+  };
 }
 
 /* ---------- Bảng chữ: nét viết, cấu tạo, bộ thủ, chuyện nhớ ---------- */
