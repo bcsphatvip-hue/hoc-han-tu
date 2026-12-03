@@ -99,7 +99,7 @@ async function route() {
       if (t === 'kh') return await khoaView(g, +p[3], id);
       setTop(g.short, true); showTabs(g, t);
       if (t === 'tu-vung') return await vocab(g, id);
-      if (t === 'ngu-phap') return grammar(g);
+      if (t === 'ngu-phap') return await grammar(g, id);
       if (t === 'bai-tap') return await exList(g, id);
       if (t === 'bai-doc') return await docList(g);
     }
@@ -247,17 +247,26 @@ async function openChar(ch, w) {
 }
 
 /* ---------- Ngữ pháp ---------- */
-function grammar(g) {
-  const list = (window.GRAMMAR || []).filter(x => x.lv === g.gram);
-  if (!g.gram || !list.length) { view.innerHTML = '<p class="note">Phần ngữ pháp cho nhóm này chưa có. Hiện có ngữ pháp HSK 1–4.</p>'; return; }
-  view.innerHTML = (g.kind === 'gt' ? `<p class="tip">Ngữ pháp tương đương trình độ HSK ${g.gram} (${list.length} điểm).</p>` : `<p class="tip">${list.length} điểm ngữ pháp HSK ${g.gram}.</p>`) +
-    list.map((x, i) => `<div class="g"><button data-i="${i}"><b>${esc(x.t)}</b><small class="zh">${esc(x.f)}</small></button></div>`).join('');
+let NP = null;
+async function grammar(g, id) {
+  let list, heads = [];
+  if (g.kind === 'gt') {
+    if (!NP) NP = await fetch('data/np-gt.json').then(r => r.json()).catch(() => null);
+    if (id !== navId) return;
+    const ls = await lessons(g); if (id !== navId) return;
+    list = [];
+    (NP && NP[g.id] || []).forEach((ps, li) => { if (ps.length) heads[list.length] = ls[li] ? ls[li].t : ''; ps.forEach(x => list.push({t: x.t, f: x.f, x: x.d, ex: x.e})); });
+  } else list = (window.GRAMMAR || []).filter(x => x.lv === g.gram);
+  if (!list.length) { view.innerHTML = '<p class="note">Phần ngữ pháp cho nhóm này chưa có.</p>'; return; }
+  view.innerHTML = (g.kind === 'gt' ? `<p class="tip">${list.length} điểm ngữ pháp theo từng bài của giáo trình. Bấm vào một điểm để xem cách dùng và ví dụ.</p>` : `<p class="tip">${list.length} điểm ngữ pháp HSK ${g.gram}.</p>`) +
+    list.map((x, i) => `${heads[i] ? `<div class="lesson">${esc(heads[i])}</div>` : ''}<div class="g"><button data-i="${i}"><b>${esc(x.t)}</b>${x.f ? `<small class="zh">${esc(x.f)}</small>` : ''}</button></div>`).join('');
   view.onclick = e => {
+    const sp = e.target.closest('[data-say]'); if (sp) return say(sp.dataset.say);
     const b = e.target.closest('.g > button'); if (b) { const box = b.parentNode, open = $('.body', box);
       if (open) return open.remove();
       const x = list[+b.dataset.i];
-      b.insertAdjacentHTML('afterend', `<div class="body"><div class="f zh">${esc(x.f)}</div><p>${esc(x.x)}</p>
-        ${x.ex.map(e => `<div class="ex" style="margin:0 0 8px"><div class="z zh">${hanSpans(e[0])}</div><div class="p">${esc(e[1])}</div><div class="v">${esc(e[2])}</div></div>`).join('')}</div>`); return; }
+      b.insertAdjacentHTML('afterend', `<div class="body"><p>${esc(x.x)}</p>
+        ${x.ex.map(e => `<div class="ex" style="margin:0 0 8px"><div class="z zh">${hanSpans(e[0])}</div>${e[1] ? `<div class="p" data-say="${esc(e[0])}">${esc(e[1])}</div>` : ''}<div class="v">${esc(e[2])}</div></div>`).join('')}</div>`); return; }
     const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null);
   };
 }
