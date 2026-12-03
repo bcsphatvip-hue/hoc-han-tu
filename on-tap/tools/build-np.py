@@ -28,3 +28,23 @@ for gid, les in books.items():
     if miss: print('Không khớp bài', gid, miss)
 json.dump(out, open(os.path.join(OUTD, 'np-gt.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print({g: sum(map(len, v)) for g, v in out.items()})
+
+# Danh sách phát âm + nét viết cần cho chế độ không mạng (nút "Tải về máy" ở trang chủ)
+import glob
+han = lambda t: [c for c in t if '㐀' <= c <= '鿿']
+aud = {l.strip() for l in open(os.path.join(ROOT, 'data/audio.txt'), encoding='utf-8')}
+ws, cs = set(), set()
+for f in glob.glob(os.path.join(OUTD, '*.json')):
+    b = os.path.basename(f)
+    if b in ('truyen.json', 'np-gt.json', 'offline.json'): continue
+    for l in json.load(open(f, encoding='utf-8')):
+        for w in l['w']:
+            ws.add(w['h']); cs.update(han(w['h']))
+            if w.get('e'): cs.update(han(w['e'][0]))
+for g in out.values():
+    for ps in g:
+        for p in ps:
+            for e in p['e']: cs.update(han(e[0]))
+pack = {'a': sorted(w for w in ws if w in aud), 's': sorted(c for c in cs if os.path.exists(os.path.join(ROOT, 'data/strokes', c + '.json')))}
+json.dump(pack, open(os.path.join(OUTD, 'offline.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('offline:', len(pack['a']), 'âm thanh,', len(pack['s']), 'nét viết')

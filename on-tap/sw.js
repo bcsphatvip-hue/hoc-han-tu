@@ -1,5 +1,5 @@
 // Ôn Lướt: lưu app vào máy để mở được khi không có mạng
-const CACHE = 'onluot-v6';
+const CACHE = 'onluot-v7';
 const DATA = 'onluot-data-v1';   // nét viết, âm thanh, font: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png',
   'data/truyen.json', 'data/np-gt.json',
@@ -21,22 +21,35 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-// Mạng chậm quá 3 giây thì dùng bản đã lưu, không để màn hình trắng.
-const timeout = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), ms); p.then(r => { clearTimeout(t); ok(r); }, x => { clearTimeout(t); no(x); }); });
-const fromCache = req => caches.match(req, {ignoreSearch: true}).then(r => r || (req.mode === 'navigate' ? caches.match('./').then(r2 => r2 || caches.match('index.html')) : undefined))
-  .then(r => r || Response.error());
+// iPhone phát âm thanh bằng các yêu cầu "Range": phải trả đúng đoạn byte (206), không thì không phát được.
+async function ranged(r, range) {
+  const m = range && r.ok && /bytes=(\d*)-(\d*)/.exec(range);
+  if (!m) return r;
+  const buf = await r.arrayBuffer(), n = buf.byteLength;
+  const a = m[1] ? +m[1] : Math.max(0, n - +m[2]), b = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  return new Response(buf.slice(a, b + 1), {status: 206, headers: {'Content-Type': r.headers.get('Content-Type') || 'audio/mpeg',
+    'Content-Range': `bytes ${a}-${b}/${n}`, 'Content-Length': String(b - a + 1), 'Accept-Ranges': 'bytes'}});
+}
 
+// Dùng ngay bản đã lưu trong máy (nhanh, kể cả khi mất mạng), đồng thời cập nhật ngầm khi có mạng.
+// Phiên bản app mới được tải trọn gói khi đổi CACHE ở trên.
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (/\/(audio\/|data\/strokes\/|fonts\/)/.test(url.pathname)) {
-    e.respondWith(caches.open(DATA).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    e.respondWith(caches.open(DATA).then(c => c.match(req.url).then(hit => hit ||
+      fetch(req.url).then(r => { if (r.ok) c.put(req.url, r.clone()); return r; })))
+      .then(r => ranged(r, req.headers.get('range'))));
     return;
   }
-  const net = fetch(req.mode === 'navigate' ? req : new Request(req, {cache: 'no-cache'})).then(r => {
-    if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? './' : req, copy)); }
+  // Chỉ trang chính của app được lấy từ bộ nhớ; mở file khác (vd. tải file) thì để trình duyệt tự xử lý.
+  if (req.mode === 'navigate' && !/\/on-tap\/(index\.html)?$/.test(url.pathname)) return;
+  const nav = req.mode === 'navigate', key = nav ? './' : req;
+  const net = fetch(nav ? req : new Request(req, {cache: 'no-cache'})).then(r => {
+    if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
     return r;
   });
-  e.respondWith(timeout(net, 3000).catch(() => fromCache(req)));
   e.waitUntil(net.catch(() => {}));
+  e.respondWith((nav ? caches.match('./').then(r => r || caches.match('index.html')) : caches.match(req, {ignoreSearch: true}))
+    .then(hit => hit || net).catch(() => Response.error()));
 });
