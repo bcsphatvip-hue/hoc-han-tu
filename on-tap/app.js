@@ -127,7 +127,8 @@ function home() {
     <div class="bar"><label class="pill">Nhập file bài khóa (.json)<input type="file" id="pack" accept=".json,application/json" hidden></label>
       <span class="muted" style="font-size:13px;align-self:center">${Object.keys(store.get('khoa', {})).length ? 'Đã có bài khóa' : 'Chưa nhập bài khóa'}</span></div>
     <div class="sec">HSK 2025</div>${GROUPS.filter(g => g.kind === 'hsk').map(card).join('')}
-    <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 3 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>`;
+    <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 3 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>
+    ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><a href="OnLuot.mobileconfig"><b>Cài Ôn Lướt lên iPhone</b></a>: tải file, mở <b>Cài đặt</b> → <b>Đã tải về hồ sơ</b> → <b>Cài đặt</b>. Biểu tượng Ôn Lướt sẽ hiện trên màn hình chính.</p>' : ''}`;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
