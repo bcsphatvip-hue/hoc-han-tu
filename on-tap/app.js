@@ -115,6 +115,32 @@ function showTabs(g, cur) {
   tabs.onclick = e => { const b = e.target.closest('button'); if (b) location.hash = `#/g/${g.id}/${b.dataset.k}`; };
 }
 
+/* ---------- Tải phát âm + nét viết để dùng offline ---------- */
+let packing = false;
+async function offlinePack() {
+  if (packing || !('caches' in window)) return; packing = true;
+  const box = () => $('#off');
+  try {
+    const list = await fetch('data/offline.json').then(r => r.json());
+    const urls = [...list.a.map(w => '../audio/' + encodeURIComponent(w) + '.mp3'), ...list.s.map(c => '../data/strokes/' + encodeURIComponent(c) + '.json')]
+      .map(u => new URL(u, location.href).href);
+    const c = await caches.open('onluot-data-v1');
+    const have = new Set((await c.keys()).map(r => r.url)), todo = urls.filter(u => !have.has(u));
+    let done = urls.length - todo.length, fail = 0, i = 0;
+    const show = () => { if (box()) box().innerHTML = `Đang tải về máy… ${Math.floor(done * 100 / urls.length)}% (${done}/${urls.length}). Giữ app mở cho tới khi xong.`; };
+    show();
+    await Promise.all(Array.from({length: 8}, async () => {
+      while (i < todo.length) { const u = todo[i++];
+        try { const r = await fetch(u); if (r.ok) await c.put(u, r); else fail++; } catch { fail++; }
+        done++; if (done % 25 === 0) show(); }
+    }));
+    if (fail > todo.length / 2) throw 0;
+    const d = new Date(); store.set('offline', `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}${fail ? `, thiếu ${fail} tệp` : ''}`);
+    if (box()) box().innerHTML = `Xong! Phát âm và nét viết đã có trên máy${fail ? ` (thiếu ${fail} tệp, bấm Tải về máy lần nữa khi có mạng)` : ''}.`;
+  } catch { if (box()) box().innerHTML = 'Không tải được. Hãy kết nối mạng rồi thử lại. <button class="pill" id="offgo">Thử lại</button>'; if ($('#offgo')) $('#offgo').onclick = offlinePack; }
+  packing = false;
+}
+
 /* ---------- Trang chủ ---------- */
 function home() {
   setTop('Ôn Lướt', false);
@@ -127,8 +153,11 @@ function home() {
     <div class="bar"><label class="pill">Nhập file bài khóa (.json)<input type="file" id="pack" accept=".json,application/json" hidden></label>
       <span class="muted" style="font-size:13px;align-self:center">${Object.keys(store.get('khoa', {})).length ? 'Đã có bài khóa' : 'Chưa nhập bài khóa'}</span></div>
     <div class="sec">HSK 2025</div>${GROUPS.filter(g => g.kind === 'hsk').map(card).join('')}
-    <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 3 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>
-    ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><a href="OnLuot.mobileconfig"><b>Cài Ôn Lướt lên iPhone</b></a>: tải file, mở <b>Cài đặt</b> → <b>Đã tải về hồ sơ</b> → <b>Cài đặt</b>. Biểu tượng Ôn Lướt sẽ hiện trên màn hình chính.</p>' : ''}`;
+    <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 1 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>
+    <div class="sec">Dùng khi không có mạng</div>
+    <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
+    ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}`;
+  $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
@@ -156,7 +185,7 @@ async function vocab(g, id) {
     <div class="bar"><button class="pill${showAll ? ' on' : ''}" id="all">Hiện hết đáp án</button>
       <button class="pill${mode === 'm' ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button>
       <button class="pill${mode === 'k' ? ' on' : ''}" id="ok">Đã nhớ (<span id="nk">${nKnown}</span>)</button></div>
-    <div class="tip">${mode === 'k' ? `${nKnown} từ đã nhớ · Bấm <b>Học lại</b> để đưa từ về danh sách học` : `${total} từ · Bấm <b>Hiển thị</b> khi quên · Bấm <b>Nhớ</b> để ẩn từ đã thuộc · Giữ 3 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo`}</div>
+    <div class="tip">${mode === 'k' ? `${nKnown} từ đã nhớ · Bấm <b>Học lại</b> để đưa từ về danh sách học` : `${total} từ · Bấm <b>Hiển thị</b> khi quên · Bấm <b>Nhớ</b> để ẩn từ đã thuộc · Giữ 1 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo`}</div>
     ${ls.map((l, li) => { const r = rows(l, li); return r ? `<div class="lesson">${esc(l.t)}</div>${r}<a class="endl" href="#/g/${g.id}/ex/${li}">Làm bài tập ${esc(l.t.split(' · ')[0])} (dịch Việt → Trung) ›</a>` : ''; }).join('')
       || `<p class="note">${mode === 'k' ? 'Chưa có từ nào được đánh dấu đã nhớ.' : mode === 'm' ? 'Chưa có từ nào bạn từng phải bấm Hiển thị.' : 'Bạn đã nhớ hết từ của phần này. Xem lại ở mục Đã nhớ.'}</p>`}`;
   $('#all').onclick = () => { showAll = !showAll; route(); };
@@ -183,7 +212,7 @@ function bindRows(root, getW) {
       const w = getW(+row.dataset.l, +row.dataset.i), old = $('.ex', row);
       if (old) old.remove(); else $('.hold', row).insertAdjacentHTML('beforebegin', exHtml(w));
       if (navigator.vibrate) navigator.vibrate(15);
-    }, 3000)};
+    }, 1000)};
   };
   root.onpointermove = e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); };
   root.onpointerup = root.onpointercancel = root.onpointerleave = cancel;
