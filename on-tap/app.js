@@ -97,6 +97,7 @@ async function route() {
       const g = group(p[1]); const t = p[2] || 'tu-vung';
       if (t === 'ex') return await exercise(g, +p[3], id);
       if (t === 'kh') return await khoaView(g, +p[3], id);
+      if (t === 'ex-ok') return await exOkList(g, id);
       setTop(g.short, true); showTabs(g, t);
       if (t === 'tu-vung') return await vocab(g, id);
       if (t === 'ngu-phap') return await grammar(g, id);
@@ -157,7 +158,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 8 (3/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 9 (3/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -302,23 +303,178 @@ async function grammar(g, id) {
 }
 
 /* ---------- Bài tập: dịch Việt → Trung ---------- */
+// Câu hỏi của một bài: mỗi câu ví dụ chỉ hỏi một lần trong cả quyển; từ nào có câu đã hỏi rồi thì hỏi chính từ đó.
+function exQuestions(ls, li) {
+  const used = new Set();
+  for (let k = 0; k < li; k++) for (const w of ls[k].w) if (w.e && !used.has(w.e[0])) used.add(w.e[0]);
+  const out = [], here = new Set();
+  for (const w of ls[li].w) {
+    let x = w.e && !used.has(w.e[0]) && !here.has(w.e[0]) ? {vi: w.e[2], zh: w.e[0], py: w.e[1], kind: 'câu'} : {vi: w.m, zh: w.h, py: w.p, kind: 'từ'};
+    if (x.kind === 'từ' && here.has(x.zh)) continue;
+    here.add(x.zh); out.push(x);
+  }
+  return out;
+}
+const exOk = () => store.get('exok', {});          // câu đã làm đúng: {"gt1:câu chữ Hán": ngày}
+const okKey = (g, zh) => g.id + ':' + zh;
+
 async function exList(g, id) {
   const ls = await lessons(g); if (id !== navId) return;
-  const done = store.get('ex', {});
-  view.innerHTML = `<p class="tip">Mỗi bài: đọc câu tiếng Việt, tự dịch sang tiếng Trung (gõ hoặc nghĩ trong đầu), rồi xem đáp án. Câu sai sẽ được hỏi lại ở cuối bài.</p>` +
-    ls.map((l, i) => { const r = done[g.id + ':' + i]; return `<a class="card" href="#/g/${g.id}/ex/${i}"><span class="txt"><b>${esc(l.t)}</b><small>${l.w.length} câu${r ? ' · lần trước đúng ' + r : ''}</small></span><span class="go">›</span></a>`; }).join('');
+  const done = store.get('ex', {}), ok = exOk(), errs = store.get('exerr', {});
+  const nOk = Object.keys(ok).filter(k => k.startsWith(g.id + ':')).length;
+  const top = Object.entries(errs).sort((a, b) => b[1] - a[1]).slice(0, 3).filter(e => ERR_TIP[e[0]]);
+  view.innerHTML = `<p class="tip">Đọc câu tiếng Việt, gõ câu tiếng Trung (bàn phím tiếng Trung giản thể, kiểu Pinyin) rồi bấm Kiểm tra. App chỉ ra chỗ sai, giải thích ngữ pháp trong câu. Câu đúng được cất vào mục Đã đúng và không hỏi lại.</p>
+    ${top.length ? `<div class="note"><b>Lỗi bạn hay mắc:</b><br>${top.map(e => `• ${ERR_TIP[e[0]]} <span class="muted">(${e[1]} lần)</span>`).join('<br>')}</div>` : ''}
+    <div class="bar"><a class="pill" href="#/g/${g.id}/ex-ok">Đã đúng (${nOk})</a></div>` +
+    ls.map((l, i) => { const qs = exQuestions(ls, i), left = qs.filter(x => !ok[okKey(g, x.zh)]).length, r = done[g.id + ':' + i];
+      return `<a class="card" href="#/g/${g.id}/ex/${i}"><span class="txt"><b>${esc(l.t)}</b><small>${left ? `còn ${left}/${qs.length} câu` : 'Đã đúng hết ✓'}${r ? ' · lần trước đúng ' + r : ''}</small></span><span class="go">›</span></a>`; }).join('');
 }
-const norm = s => s.replace(/[\s，。！？、,.!?;；:："“”'‘’—\-]/g, '');
+async function exOkList(g, id) {
+  const ls = await lessons(g); if (id !== navId) return;
+  setTop(g.short + ' · Đã đúng', true); tabs.hidden = true;
+  const ok = exOk(), rows = [];
+  ls.forEach((l, i) => exQuestions(ls, i).forEach(x => { if (ok[okKey(g, x.zh)]) rows.push({...x, t: l.t.split(' · ')[0]}); }));
+  view.innerHTML = `<p class="tip">${rows.length} câu bạn đã dịch đúng. Bấm Làm lại để đưa câu về bài tập.</p>` + (rows.map((x, n) => `
+    <div class="row" style="padding:10px 16px"><div class="muted" style="font-size:13px">${esc(x.t)} · ${esc(x.vi)}</div>
+      <div style="display:flex;align-items:center;gap:8px"><div class="zh" style="flex:1;font-size:22px">${hanSpans(x.zh)}</div><button class="nho" data-n="${n}">Làm lại</button></div></div>`).join('')
+    || '<p class="note">Chưa có câu nào.</p>');
+  view.onclick = e => {
+    const b = e.target.closest('[data-n]'); if (b) { const o = exOk(); delete o[okKey(g, rows[+b.dataset.n].zh)]; store.set('exok', o); b.closest('.row').remove(); return; }
+    const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null);
+  };
+}
+
+const norm = s => s.replace(/[\s，。！？、,.!?;；:："“”'‘’—\-…《》()（）]/g, '');
+// So từng chữ (LCS): đánh dấu chữ đúng / thiếu / thừa.
+function diffChars(a, b) {   // a = bài làm, b = đáp án
+  const A = [...a], B = [...b], n = A.length, m = B.length, L = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { ops.push(['=', A[i]]); i++; j++; }
+    else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { ops.push(['+', B[j]]); j++; }   // thiếu trong bài làm
+    else { ops.push(['-', A[i]]); i++; }                                                      // thừa trong bài làm
+  }
+  return ops;
+}
+const MW = '个本张件杯口位条辆双块只家把节层次遍趟岁斤瓶碗套首部支台座封种些';
+const ERR_TIP = {
+  '了': 'Thiếu 了: việc đã xảy ra/đã xong (V + 了) hoặc tình huống đã thay đổi (cuối câu + 了).',
+  '吗': 'Thiếu 吗: câu hỏi có/không cần 吗 ở cuối câu.',
+  '呢': 'Thiếu 呢: hỏi "còn … thì sao?" hoặc nhấn mạnh việc đang diễn ra.',
+  '吧': 'Thiếu 吧: đề nghị, rủ rê, hoặc phỏng đoán cần xác nhận.',
+  '的': 'Thiếu 的: định ngữ/sở hữu đứng trước danh từ cần 的 (我的书), hoặc cấu trúc 是…的.',
+  '得': 'Thiếu 得: bổ ngữ trạng thái/khả năng là "động từ + 得 + …" (说得很好).',
+  '地': 'Thiếu 地: trạng ngữ miêu tả cách làm đứng trước động từ cần 地 (高兴地说).',
+  '过': 'Thiếu 过: nói từng trải qua việc gì dùng V + 过.',
+  '着': 'Thiếu 着: trạng thái đang kéo dài dùng V + 着.',
+  '很': 'Thiếu 很: tính từ làm vị ngữ thường cần 很 phía trước (我很忙).',
+  '都': 'Thiếu 都: "đều/tất cả" đặt trước động từ, sau chủ ngữ.',
+  '也': 'Thiếu 也: "cũng" đặt trước động từ, sau chủ ngữ.',
+  '不': 'Thiếu 不: phủ định hiện tại/tương lai/thói quen dùng 不 trước động từ.',
+  '没': 'Thiếu 没: phủ định việc đã xảy ra hoặc 有 dùng 没 (没去, 没有).',
+  '在': 'Thiếu 在: chỉ nơi chốn "在 + nơi + V" hoặc việc đang làm "在 + V".',
+  '是': 'Thiếu 是: "A là B" với B là danh từ cần 是.',
+  '把': 'Thiếu 把: câu chữ 把 "S + 把 + vật + V + kết quả".',
+  '被': 'Thiếu 被: câu bị động "S + 被 + người + V + …".',
+  '比': 'Thiếu 比: so sánh hơn "A 比 B + tính từ".',
+  '给': 'Thiếu 给: "cho ai" dùng 给 + người + V.',
+  '跟': 'Thiếu 跟: "cùng/với ai" dùng 跟 + người.',
+  'MW': 'Thiếu lượng từ: giữa số đếm/这/那/几 và danh từ phải có lượng từ (一个人, 两本书).',
+  '+是': 'Thừa 是: tính từ làm vị ngữ không dùng 是 (sai: 我是忙 → đúng: 我很忙).',
+  '+了': 'Thừa 了: câu phủ định với 没 hoặc việc chưa xảy ra không dùng 了.',
+  'order': 'Đủ chữ nhưng sai trật tự: nhớ thứ tự "Chủ ngữ + Thời gian + Nơi chốn + Động từ + Tân ngữ", định ngữ đứng trước danh từ.',
+  'sub': 'Viết nhầm chữ: so lại các chữ đánh dấu đỏ, xem cấu tạo chữ để nhớ.'
+};
+function analyse(typed, ans) {
+  const ops = diffChars(typed, ans), miss = ops.filter(o => o[0] === '+').map(o => o[1]), extra = ops.filter(o => o[0] === '-').map(o => o[1]);
+  const notes = [], keys = [];
+  const sameSet = [...typed].sort().join('') === [...ans].sort().join('');
+  if (sameSet) { notes.push(ERR_TIP.order); keys.push('order'); }
+  else {
+    // chữ viết nhầm: một chữ thừa đứng ngay cạnh một chữ thiếu
+    const subs = [];
+    for (let k = 0; k < ops.length - 1; k++) {
+      const a = ops[k], b = ops[k + 1];
+      if (a[0] !== '=' && b[0] !== '=' && a[0] !== b[0]) { const [wr, ri] = a[0] === '-' ? [a[1], b[1]] : [b[1], a[1]]; subs.push([wr, ri]); k++; }
+    }
+    for (const [wr, ri] of subs) {
+      if (wr === '是' && !ans.includes('是')) { notes.push(ERR_TIP['+是']); keys.push('+是'); miss.splice(miss.indexOf(ri), 1); extra.splice(extra.indexOf(wr), 1); continue; }
+      const hv1 = CH && CH.hv[wr], hv2 = CH && CH.hv[ri], d1 = CH && CH.c[wr], d2 = CH && CH.c[ri];
+      let why = '';
+      if (hv1 && hv2 && hv1.split(', ')[0] === hv2.split(', ')[0]) why = ` (hai chữ cùng âm Hán Việt "${hv2.split(', ')[0]}", dễ nhầm)`;
+      else if (d1 && d2 && d1.rad && d1.rad === d2.rad) why = ` (cùng bộ ${d1.rad}, mặt chữ gần giống)`;
+      notes.push(`Viết <span class="zh bad">${esc(wr)}</span> thay cho <span class="zh good">${esc(ri)}</span>${hv2 ? ` (${esc(hv2.toUpperCase())})` : ''}${why}.`);
+      miss.splice(miss.indexOf(ri), 1); extra.splice(extra.indexOf(wr), 1);
+    }
+    if (subs.length) keys.push('sub');
+    for (const c of miss) if (ERR_TIP[c]) { notes.push(ERR_TIP[c]); keys.push(c); } else if (MW.includes(c)) { notes.push(ERR_TIP.MW + ` Ở đây là <span class="zh">${c}</span>.`); keys.push('MW'); }
+    const otherMiss = miss.filter(c => !ERR_TIP[c] && !MW.includes(c));
+    if (otherMiss.length) {   // gom các chữ thiếu liền nhau thành cụm từ
+      const left = [...otherMiss], runs = []; let cur = '';
+      for (const o of ops) { const k = o[0] === '+' ? left.indexOf(o[1]) : -1; if (k >= 0) { cur += o[1]; left.splice(k, 1); } else if (cur) { runs.push(cur); cur = ''; } }
+      if (cur) runs.push(cur);
+      notes.push(`Còn thiếu: <span class="zh good">${esc(runs.join(' · '))}</span>.`);
+    }
+    if (extra.includes('是') && !ans.includes('是')) { notes.push(ERR_TIP['+是']); keys.push('+是'); }
+    else if (extra.includes('了') && !ans.includes('了')) { notes.push(ERR_TIP['+了']); keys.push('+了'); }
+    const otherExtra = extra.filter(c => !(c === '是' && !ans.includes('是')) && !(c === '了' && !ans.includes('了')));
+    if (otherExtra.length) notes.push(`Thừa: <span class="zh">${esc(otherExtra.join(' '))}</span>.`);
+  }
+  const mark = (want) => ops.filter(o => o[0] === '=' || o[0] === want).map(o => o[0] === '=' ? esc(o[1]) : `<span class="${want === '+' ? 'good' : 'bad'}">${esc(o[1])}</span>`).join('');
+  return {notes, keys, mine: mark('-'), right: mark('+')};
+}
+
+// Từ vựng & ngữ pháp có trong câu đáp án
+const STOPG = /句|补语|表达|词组|动词|形容词|名词|代词|状语|定语|语序|重叠|变调|声调|音节|轻声|拼音|称数|序数|概数|号码|疑问|方位词|数量|时间|人民币|姓名|单位|读法|进行|完成|持续|存在|可能|结果|趋向|经历|变化|比较|被动/;
+const MANUAL = {'比字句': ['比'], '被字句': ['被'], '是…的': ['是', '的'], '“有”字句': ['有']};
+let GMARK = null;
+function grammarMarks(g) {
+  const src = [];
+  if (g.kind === 'gt' && NP && NP[g.id]) NP[g.id].forEach((ps, li) => ps.forEach(x => src.push({li, t: x.t, f: x.f, d: x.d, e: x.e})));
+  (window.GRAMMAR || []).forEach(x => src.push({li: 999, t: x.t, f: x.f, d: x.x, e: x.ex}));
+  for (const x of src) {
+    const head = x.t.split(/\s(?=[A-Za-zÀ-ỹĐđ])/)[0];
+    let parts = [];
+    const q = [...x.t.matchAll(/[“"]([^”"]+)[”"]/g)].map(m => m[1]);
+    if (MANUAL[head]) parts = MANUAL[head];
+    else if (q.length) parts = q.flatMap(s => s.split(/…+|\.\.\./)).filter(Boolean);
+    else parts = (head.match(/[一-鿿…]+/g) || []).filter(s => !STOPG.test(s)).flatMap(s => s.split(/…+/)).filter(s => s && s.length <= 4);
+    x.mk = parts.filter(s => /^[一-鿿]+$/.test(s));
+  }
+  return src.filter(x => x.mk.length);
+}
+function grammarIn(g, li, zh) {
+  if (!GMARK || GMARK.g !== g.id) GMARK = {g: g.id, list: grammarMarks(g)};
+  const hit = GMARK.list.filter(x => { let at = 0; return x.mk.every(m => { const k = zh.indexOf(m, at); if (k < 0) return false; at = k + m.length; return true; }); });
+  const score = x => (x.li === li ? 0 : x.li < li ? 1 : 2) * 100 - x.mk.join('').length;
+  const seen = new Set();
+  return hit.sort((a, b) => score(a) - score(b)).filter(x => { const k = x.mk.join('+'); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
+}
+function wordsIn(ls, zh) {
+  const dict = {}; for (const l of ls) for (const w of l.w) if (!dict[w.h]) dict[w.h] = w;
+  const out = [], s = [...zh];
+  for (let i = 0; i < s.length;) {
+    let hit = null;
+    for (let n = Math.min(4, s.length - i); n >= 1; n--) { const t = s.slice(i, i + n).join(''); if (dict[t]) { hit = dict[t]; break; } }
+    if (hit) { if (!out.includes(hit)) out.push(hit); i += [...hit.h].length; } else i++;
+  }
+  return out;
+}
+
 async function exercise(g, li, id) {
   const ls = await lessons(g); if (id !== navId) return;
+  if (g.kind === 'gt' && !NP) NP = await fetch('data/np-gt.json').then(r => r.json()).catch(() => null);
+  await charData().catch(() => {}); if (id !== navId) return;
   const l = ls[li]; if (!l) { location.hash = '#/g/' + g.id + '/bai-tap'; return; }
   setTop(l.t.split(' · ')[0] + ' · Bài tập', true); tabs.hidden = true;
-  const q = l.w.map(w => w.e ? {vi: w.e[2], zh: w.e[0], py: w.e[1], key: w.h, kind: 'câu'} : {vi: w.m, zh: w.h, py: w.p, key: w.h, kind: 'từ'});
-  let i = 0, right = 0, first = q.length; const wrong = [];
+  const ok0 = exOk(), q = exQuestions(ls, li).filter(x => !ok0[okKey(g, x.zh)]);
+  let i = 0, right = 0; const first = q.length;
   const step = () => {
     if (i >= q.length) {
-      const r = `${right}/${first}`; const all = store.get('ex', {}); all[g.id + ':' + li] = r; store.set('ex', all);
-      view.innerHTML = `<div class="q"><div class="vi">Xong bài! Đúng ngay lần đầu: ${r}</div>
+      const r = `${right}/${first}`; const all = store.get('ex', {}); if (first) { all[g.id + ':' + li] = r; store.set('ex', all); }
+      view.innerHTML = `<div class="q"><div class="vi">${first ? `Xong bài! Đúng ngay lần đầu: ${r}` : 'Bạn đã làm đúng hết các câu của bài này.'}</div>
+        <p class="hint">Các câu đúng nằm trong mục <a href="#/g/${g.id}/ex-ok">Đã đúng</a>.</p>
         <div class="act"><a class="btn" href="#/g/${g.id}/bai-tap" style="text-align:center;text-decoration:none">Danh sách bài</a>
         ${ls[li + 1] ? `<a class="btn k" href="#/g/${g.id}/ex/${li + 1}" style="text-align:center;text-decoration:none">Bài tiếp ›</a>` : ''}</div></div>`; return;
     }
@@ -326,17 +482,39 @@ async function exercise(g, li, id) {
     view.innerHTML = `<div class="prog"><i style="width:${i / q.length * 100}%"></i></div><div class="q">
       <div class="hint">Câu ${i + 1}/${q.length} · Dịch ${x.kind} này sang tiếng Trung${i >= first ? ' (làm lại)' : ''}</div>
       <div class="vi">${esc(x.vi)}</div>
-      <input id="ans" class="zh" placeholder="Gõ chữ Hán (không bắt buộc)" autocomplete="off" lang="zh">
-      <div class="act"><button class="btn k" id="see">Xem đáp án</button></div><div id="res"></div></div>`;
+      <input id="ans" class="zh" placeholder="Gõ chữ Hán…" autocomplete="off" autocorrect="off" lang="zh">
+      <div class="act"><button class="btn k" id="see">Kiểm tra</button></div><div id="res"></div></div>`;
     const inp = $('#ans'); inp.focus({preventScroll: true});
+    const done = good => {
+      if (good) { const o = exOk(); o[okKey(g, x.zh)] = Date.now(); store.set('exok', o); if (i < first) right++; }
+      else if (i < first) q.push(x);
+      i++; step();
+    };
     const reveal = () => {
-      const typed = norm(inp.value), ok = typed && typed === norm(x.zh);
-      $('#res').innerHTML = `<div class="res">${typed ? `<div>${ok ? '✓ Chính xác!' : '✗ Chưa đúng. Đáp án:'}</div>` : ''}<div class="z zh">${hanSpans(x.zh)}</div><div class="p">${esc(x.py)}</div></div>
-        <div class="act">${ok ? '<button class="btn k" id="ok">Tiếp ›</button>' : '<button class="btn" id="no">Mình sai</button><button class="btn k" id="ok">Mình đúng</button>'}</div>`;
-      $('.act').remove();
-      $('#res').onclick = e => { const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null); };
-      $('#ok').onclick = () => { if (i < first) right++; i++; step(); };
-      const no = $('#no'); if (no) no.onclick = () => { if (i < first) q.push(x); i++; step(); };
+      const typed = norm(inp.value), ans = norm(x.zh), ok = typed && typed === ans;
+      let html = '';
+      if (ok) html = `<div class="res"><div class="okmsg">✓ Chính xác! Câu này được cất vào mục Đã đúng.</div><div class="z zh">${hanSpans(x.zh)}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div></div>`;
+      else if (typed) {
+        const a = analyse(typed, ans);
+        const errs = store.get('exerr', {}); a.keys.forEach(k => errs[k] = (errs[k] || 0) + 1); store.set('exerr', errs);
+        html = `<div class="res"><div class="h3" style="margin-top:0">Bài của bạn</div><div class="z zh cmp">${a.mine}</div>
+          <div class="h3">Đáp án</div><div class="z zh cmp">${a.right}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div>
+          ${a.notes.length ? `<div class="h3">Phân tích lỗi</div><ul class="why">${a.notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
+          <p class="muted" style="font-size:13px;margin:8px 0 0">Câu dịch có thể có nhiều cách đúng. Nếu câu của bạn cũng đúng nghĩa, bấm "Mình đúng".</p></div>`;
+      } else html = `<div class="res"><div class="z zh">${hanSpans(x.zh)}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div></div>`;
+      // Từ và ngữ pháp trong câu
+      const ws = wordsIn(ls, x.zh), gs = grammarIn(g, li, x.zh);
+      if (ws.length > 1 || (ws.length === 1 && x.kind === 'câu')) html += `<div class="h3">Từ trong câu</div><div class="ws">${ws.map(w => `<div><span class="zh">${hanSpans(w.h)}</span> <span class="muted">${esc(w.p)}</span> ${esc(w.m)}</div>`).join('')}</div>`;
+      if (gs.length) html += `<div class="h3">Ngữ pháp, cách nói trong câu</div>` + gs.map(p => `<div class="gp"><b>${esc(p.t)}</b>${p.f ? ` <span class="zh muted">${esc(p.f)}</span>` : ''}<div>${esc(p.d)}</div>
+        ${(p.e || []).slice(0, 2).map(e => `<div class="ex" style="margin:6px 0 0"><div class="z zh">${hanSpans(e[0])}</div>${e[1] ? `<div class="p" data-say="${esc(e[0])}">${esc(e[1])}</div>` : ''}<div class="v">${esc(e[2])}</div></div>`).join('')}</div>`).join('');
+      html += `<div class="act">${ok ? '<button class="btn k" id="ok">Tiếp ›</button>' : '<button class="btn" id="no">Mình sai</button><button class="btn k" id="ok">Mình đúng</button>'}</div>`;
+      $('#res').innerHTML = html; $('.q > .act').remove(); inp.disabled = true;
+      $('#res').onclick = e => {
+        const sp = e.target.closest('[data-say]'); if (sp) return say(sp.dataset.say);
+        const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null);
+      };
+      $('#ok').onclick = () => done(true);
+      const no = $('#no'); if (no) no.onclick = () => done(false);
     };
     $('#see').onclick = reveal;
     inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) reveal(); };
