@@ -16,15 +16,17 @@ let fs = store.get('fs', 30);
 document.documentElement.style.setProperty('--fs', fs + 'px');
 
 /* ---------- Nhóm từ vựng ---------- */
+const GT_COUNT = [0, 352, 404, 0, 0, 0, 0], GT_LESSONS = [0, 15, 12, 0, 0, 0, 0];   // build.py điền số liệu
+const khoa = (g, li) => (store.get('khoa', {})[g.id] || [])[li] || '';
 const GROUPS = [
-  ...[1, 2, 3, 4, 5, 6].map(n => ({id: 'gt' + n, kind: 'gt', name: 'Giáo trình Hán ngữ · Quyển ' + n, short: 'Quyển ' + n, big: n, gram: [0, 1, 2, 3, 3, 4, 4][n]})),
+  ...[1, 2, 3, 4, 5, 6].map(n => ({id: 'gt' + n, kind: 'gt', name: 'Giáo trình Hán ngữ · Quyển ' + n, short: 'Quyển ' + n, big: n, gram: [0, 1, 2, 3, 3, 4, 4][n],
+    count: GT_COUNT[n], lessonsN: GT_LESSONS[n]})),
   ...[1, 2, 3, 4, 5, 6].map(n => ({id: 'hsk' + n, kind: 'hsk', name: 'HSK ' + n + ' (bản 2025)', short: 'HSK ' + n, big: n, gram: n <= 4 ? n : 0,
     count: [0, 300, 197, 491, 990, 1579, 1777][n]}))
 ];
 const group = id => GROUPS.find(g => g.id === id);
 const cache = {};
 async function lessons(g) {
-  if (g.kind === 'gt') return store.get(g.id, []);
   if (!cache[g.id]) cache[g.id] = await fetch('data/' + g.id + '.json').then(r => r.json());
   return cache[g.id];
 }
@@ -91,13 +93,12 @@ async function route() {
     if (p[0] === 'g' && group(p[1])) {
       const g = group(p[1]); const t = p[2] || 'tu-vung';
       if (t === 'ex') return await exercise(g, +p[3], id);
-      if (t === 'nhap') return importView(g);
       if (t === 'kh') return await khoaView(g, +p[3], id);
       setTop(g.short, true); showTabs(g, t);
       if (t === 'tu-vung') return await vocab(g, id);
       if (t === 'ngu-phap') return grammar(g);
       if (t === 'bai-tap') return await exList(g, id);
-      if (t === 'bai-doc') return docList(g);
+      if (t === 'bai-doc') return await docList(g);
     }
     if (p[0] === 'doc') return docView(p[1]);
     if (p[0] === 'doc-sua') return docEdit(p[1], p[2]);
@@ -114,21 +115,22 @@ function showTabs(g, cur) {
 /* ---------- Trang chủ ---------- */
 function home() {
   setTop('Ôn Lướt', false);
-  const gtCount = g => store.get(g.id, []).reduce((s, l) => s + l.w.length, 0);
-  const card = g => { const n = g.kind === 'gt' ? gtCount(g) : g.count;
+  const card = g => { const n = g.count;
+    if (!n) return `<div class="card" style="opacity:.45"><span class="big zh">Q${g.big}</span><span class="txt"><b>${esc(g.short)}</b><small>Đang cập nhật</small></span></div>`;
     return `<a class="card" href="#/g/${g.id}"><span class="big zh">${g.kind === 'gt' ? 'Q' + g.big : g.big}</span>
-      <span class="txt"><b>${esc(g.short)}</b><small>${g.kind === 'gt' && !n ? 'Chưa có từ — bấm để thêm' : n + ' từ'}</small></span><span class="go">›</span></a>`; };
+      <span class="txt"><b>${esc(g.short)}</b><small>${g.kind === 'gt' ? g.lessonsN + ' bài · ' : ''}${n} từ</small></span><span class="go">›</span></a>`; };
   view.innerHTML = `
     <div class="sec">Giáo trình Hán ngữ (6 quyển)</div>${GROUPS.filter(g => g.kind === 'gt').map(card).join('')}
-    <div class="bar"><label class="pill">Nhập file giáo trình (.json)<input type="file" id="pack" accept=".json,application/json" hidden></label></div>
+    <div class="bar"><label class="pill">Nhập file bài khóa (.json)<input type="file" id="pack" accept=".json,application/json" hidden></label>
+      <span class="muted" style="font-size:13px;align-self:center">${Object.keys(store.get('khoa', {})).length ? 'Đã có bài khóa' : 'Chưa nhập bài khóa'}</span></div>
     <div class="sec">HSK 2025</div>${GROUPS.filter(g => g.kind === 'hsk').map(card).join('')}
     <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 3 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>`;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const j = JSON.parse(await f.text()); if (j.type !== 'onluot-gthn' || !j.books) throw 0;
-      let n = 0; for (const [k, ls] of Object.entries(j.books)) if (group(k)) { store.set(k, ls); n += ls.reduce((s, l) => s + l.w.length, 0); }
-      alert(`Đã nhập ${n} từ của Giáo trình Hán ngữ.`); home();
+      const j = JSON.parse(await f.text()); if (j.type !== 'onluot-baikhoa' || !j.books) throw 0;
+      store.set('khoa', j.books); const n = Object.values(j.books).reduce((s, b) => s + b.filter(Boolean).length, 0);
+      alert(`Đã nhập ${n} bài khóa. Xem trong tab Bài đọc của từng quyển.`); home();
     } catch { alert('File không đúng định dạng của Ôn Lướt.'); }
   };
 }
@@ -138,7 +140,6 @@ let showAll = false, onlyMiss = false;
 const seen = new Set();
 async function vocab(g, id) {
   const ls = await lessons(g); if (id !== navId) return;
-  if (!ls.length) return emptyGt(g);
   const rows = (l, li) => l.w.map((w, wi) => (!onlyMiss || miss[w.h]) ? `
     <div class="row${showAll ? ' open' : ''}" data-l="${li}" data-i="${wi}">
       ${miss[w.h] ? '<i class="miss" title="Đã từng quên"></i>' : ''}
@@ -147,8 +148,7 @@ async function vocab(g, id) {
   const total = ls.reduce((s, l) => s + l.w.length, 0), nMiss = ls.reduce((s, l) => s + l.w.filter(w => miss[w.h]).length, 0);
   view.innerHTML = `
     <div class="bar"><button class="pill${showAll ? ' on' : ''}" id="all">Hiện hết đáp án</button>
-      <button class="pill${onlyMiss ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button>
-      ${g.kind === 'gt' ? `<a class="pill" href="#/g/${g.id}/nhap">Thêm / sửa từ</a>` : ''}</div>
+      <button class="pill${onlyMiss ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button></div>
     <div class="tip">${total} từ · Bấm <b>Hiển thị</b> khi quên · Giữ 3 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo</div>
     ${ls.map((l, li) => { const r = rows(l, li); return r ? `<div class="lesson">${esc(l.t)}</div>${r}<a class="endl" href="#/g/${g.id}/ex/${li}">Làm bài tập ${esc(l.t.split(' · ')[0])} (dịch Việt → Trung) ›</a>` : ''; }).join('')
       || '<p class="note">Chưa có từ nào bạn từng phải bấm Hiển thị.</p>'}`;
@@ -157,11 +157,6 @@ async function vocab(g, id) {
   bindRows(view, (li, wi) => ls[li].w[wi]);
   const k = g.id + (onlyMiss ? '-m' : '');
   requestAnimationFrame(() => { scrollTo(0, scrolls[k] || 0); saveScroll = {k}; });
-}
-function emptyGt(g) {
-  view.innerHTML = `<div class="note"><p><b>${esc(g.name)}</b> chưa có danh sách từ.</p>
-    <p>Bạn dán danh sách "Từ mới" của từng bài trong sách vào đây (chỉ cần chữ Hán, app tự điền pinyin, nghĩa và câu ví dụ cho các từ có trong HSK).</p>
-    <p><a class="pill" href="#/g/${g.id}/nhap">Thêm từ vựng</a></p></div>`;
 }
 const ansHtml = w => `<div class="ans"><span class="py" data-say="${esc(w.h)}">${esc(w.p || '')}</span>${w.v ? `<span class="hv">${esc(w.v)}</span>` : ''}
   <div class="m">${esc(w.m || '')}</div></div>`;
@@ -256,7 +251,6 @@ function grammar(g) {
 /* ---------- Bài tập: dịch Việt → Trung ---------- */
 async function exList(g, id) {
   const ls = await lessons(g); if (id !== navId) return;
-  if (!ls.length) return emptyGt(g);
   const done = store.get('ex', {});
   view.innerHTML = `<p class="tip">Mỗi bài: đọc câu tiếng Việt, tự dịch sang tiếng Trung (gõ hoặc nghĩ trong đầu), rồi xem đáp án. Câu sai sẽ được hỏi lại ở cuối bài.</p>` +
     ls.map((l, i) => { const r = done[g.id + ':' + i]; return `<a class="card" href="#/g/${g.id}/ex/${i}"><span class="txt"><b>${esc(l.t)}</b><small>${l.w.length} câu${r ? ' · lần trước đúng ' + r : ''}</small></span><span class="go">›</span></a>`; }).join('');
@@ -298,10 +292,11 @@ async function exercise(g, li, id) {
 }
 
 /* ---------- Bài đọc (bài khóa) ---------- */
-function docList(g) {
+async function docList(g) {
+  await lessons(g);
   const docs = store.get('docs', []).filter(d => d.g === g.id);
-  const kh = g.kind === 'gt' ? store.get(g.id, []).map((l, i) => l.k ? `<a class="card" href="#/g/${g.id}/kh/${i}"><span class="txt"><b>${esc(l.t)}</b><small class="zh">${esc(l.k.replace(/\s+/g, ' ').slice(0, 30))}…</small></span><span class="go">›</span></a>` : '').join('') : '';
-  view.innerHTML = `<p class="tip">Nơi gom các bài khóa để đọc lại. Bài đọc chỉ lưu trên máy của bạn.</p>${kh}
+  const kh = g.kind === 'gt' ? (cache[g.id] || []).map((l, i) => khoa(g, i) ? `<a class="card" href="#/g/${g.id}/kh/${i}"><span class="txt"><b>${esc(l.t)}</b><small class="zh">${esc(khoa(g, i).replace(/\s+/g, ' ').slice(0, 30))}…</small></span><span class="go">›</span></a>` : '').join('') : '';
+  view.innerHTML = `<p class="tip">Nơi gom các bài khóa để đọc lại. Bài đọc chỉ lưu trên máy của bạn.</p>${g.kind === 'gt' && !kh ? '<p class="note">Bài khóa của giáo trình chưa có trên máy này. Ở trang chủ, bấm <b>Nhập file bài khóa</b> và chọn file <b>bai-khoa-giao-trinh-han-ngu.json</b>.</p>' : ''}${kh}
     ${docs.map(d => `<a class="card" href="#/doc/${d.id}"><span class="txt"><b>${esc(d.t)}</b><small class="zh">${esc(d.x.slice(0, 40))}…</small></span><span class="go">›</span></a>`).join('') || '<p class="note">Chưa có bài đọc nào.</p>'}
     <div class="bar"><a class="pill" href="#/doc-sua/${g.id}/moi">+ Thêm bài đọc</a></div>`;
 }
@@ -329,62 +324,13 @@ function docEdit(gid, id) {
 }
 
 async function khoaView(g, li, id) {
-  const l = (await lessons(g))[li]; if (id !== navId) return; if (!l || !l.k) { location.hash = '#/g/' + g.id + '/bai-doc'; return; }
+  const l = (await lessons(g))[li]; if (id !== navId) return; const k = khoa(g, li); if (!l || !k) { location.hash = '#/g/' + g.id + '/bai-doc'; return; }
   setTop(l.t, true);
-  view.innerHTML = `<div class="doc"><div class="zh">${hanSpans(l.k)}</div></div>
+  view.innerHTML = `<div class="doc"><div class="zh">${hanSpans(k)}</div></div>
     <div class="bar">${li > 0 ? `<a class="pill" href="#/g/${g.id}/kh/${li - 1}">‹ Bài trước</a>` : ''}<button class="pill" id="rd">🔊 Nghe</button>
     ${(await lessons(g))[li + 1] ? `<a class="pill" href="#/g/${g.id}/kh/${li + 1}">Bài sau ›</a>` : ''}</div>`;
   view.onclick = e => { const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null); };
-  $('#rd').onclick = () => tts(l.k);
-}
-
-/* ---------- Nhập từ vựng cho Giáo trình Hán ngữ ---------- */
-function importView(g) {
-  setTop('Thêm từ · ' + g.short, true);
-  const cur = store.get(g.id, []);
-  const asText = cur.map(l => '# ' + l.t + '\n' + l.w.map(w => [w.h, w.p, w.m].join(' | ')).join('\n')).join('\n\n');
-  view.innerHTML = `<div class="form">
-    <p style="margin:0">Mỗi bài bắt đầu bằng một dòng <b># Tên bài</b>, sau đó mỗi dòng một từ: <b>chữ Hán | pinyin | nghĩa</b>. Chỉ cần chữ Hán cũng được: từ nào có trong HSK sẽ được tự điền pinyin, nghĩa và câu ví dụ.</p>
-    <pre class="fmt"># Bài 1 · 你好
-你好
-一 | yī | một
-五 | wǔ | năm
-
-# Bài 2 · 汉语不难
-忙
-很</pre>
-    <label>Danh sách từ của ${esc(g.short)}<textarea id="tx" class="zh">${esc(asText)}</textarea></label>
-    <label>Hoặc chọn file .csv / .txt (cột: bai, hanzi, pinyin, nghia)<input type="file" id="fi" accept=".csv,.txt,.tsv"></label>
-    <button class="btn k" id="sv">Lưu danh sách</button><div id="msg" class="muted"></div></div>`;
-  $('#fi').onchange = async e => { const f = e.target.files[0]; if (f) $('#tx').value = csvToText(await f.text()); };
-  $('#sv').onclick = async () => {
-    const ls = parseList($('#tx').value); const idx = await hskIndex(); let filled = 0, n = 0;
-    for (const l of ls) { const o = cur.find(x => x.t === l.t); if (o && o.k) l.k = o.k; }
-    const oldW = {}; for (const l of cur) for (const w of l.w) oldW[w.h] = w;
-    for (const l of ls) for (const w of l.w) { n++; const o = oldW[w.h]; if (o) { w.p = w.p || o.p; w.m = w.m || o.m; if (o.e) w.e = o.e; if (o.v) w.v = o.v; if (o.n) w.n = o.n; } const h = idx[w.h]; if (h) { filled++; w.p = w.p || h.p; w.m = w.m || h.m; w.v = w.v || h.v; if (h.e && !w.e) w.e = h.e; if (h.n && !w.n) w.n = h.n; } }
-    store.set(g.id, ls);
-    $('#msg').textContent = `Đã lưu ${n} từ trong ${ls.length} bài (${filled} từ tự điền từ dữ liệu HSK).`;
-    setTimeout(() => { location.hash = '#/g/' + g.id; }, 900);
-  };
-}
-function csvToText(t) {
-  const rows = t.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map(r => r.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(c => c.replace(/^"|"$/g, '').trim()));
-  let head = rows[0].map(h => h.toLowerCase()); const has = head.includes('hanzi');
-  const col = k => head.indexOf(k); if (has) rows.shift(); else head = ['bai', 'hanzi', 'pinyin', 'nghia'];
-  let last = null, out = [];
-  for (const r of rows) { const b = r[col('bai')] || ''; if (b !== last) { out.push('\n# ' + (b || 'Bài')); last = b; } out.push([r[col('hanzi')], r[col('pinyin')], r[col('nghia')]].filter(x => x !== undefined).join(' | ')); }
-  return out.join('\n').trim();
-}
-function parseList(t) {
-  const ls = []; let cur = null;
-  for (let line of t.split(/\r?\n/)) {
-    line = line.trim(); if (!line) continue;
-    if (line.startsWith('#')) { cur = {t: line.replace(/^#+\s*/, '') || 'Bài ' + (ls.length + 1), w: []}; ls.push(cur); continue; }
-    const f = line.split(/\s*[|\t]\s*/); if (!f[0] || ![...f[0]].some(isHan)) continue;
-    if (!cur) { cur = {t: 'Bài 1', w: []}; ls.push(cur); }
-    cur.w.push({h: f[0], p: f[1] || '', m: f.slice(2).join('; ')});
-  }
-  return ls.filter(l => l.w.length);
+  $('#rd').onclick = () => tts(k);
 }
 
 /* ---------- Khởi động ---------- */

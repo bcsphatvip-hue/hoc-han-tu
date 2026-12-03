@@ -95,3 +95,26 @@ for l in open(os.path.join(T, 'truyen-chu.tsv'), encoding='utf-8'):
     if len(p) == 2: st[p[0]] = p[1]
 json.dump(st, open(os.path.join(OUT, 'truyen.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('truyện chữ', len(st))
+
+# ---- Giáo trình Hán ngữ: từ mới theo bài (lấy từ OCR sách, xem buildgt), câu ví dụ lấy từ bài khóa ----
+RAW = '/mnt/project-files/on-luot/gt-raw.json'
+if os.path.exists(RAW):
+    raw = json.load(open(RAW, encoding='utf-8'))
+    hskw = {w['h']: w for lv in ('hsk1', 'hsk2', 'hsk3') for l in json.load(open(os.path.join(OUT, lv + '.json'), encoding='utf-8')) for w in l['w']}
+    counts, nles, khoa = [0] * 7, [0] * 7, {}
+    for b, d in sorted(raw.items()):
+        ls = d['lessons']
+        for l in ls:
+            for w in l['w']:
+                ez = w.pop('ez', None)
+                if ez and ez[1]: w['e'] = [ez[0], py(ez[0]), ez[1]]
+                elif w['h'] in hskw and 'e' in hskw[w['h']]: w['e'] = hskw[w['h']]['e']
+                if w['h'] in hskw and hskw[w['h']].get('n'): w['n'] = hskw[w['h']]['n']
+        json.dump(ls, open(os.path.join(OUT, 'gt%s.json' % b), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        counts[int(b)] = sum(len(l['w']) for l in ls); nles[int(b)] = len(ls); khoa['gt' + b] = d['khoa']
+        print('Quyển', b, nles[int(b)], 'bài', counts[int(b)], 'từ', sum(1 for l in ls for w in l['w'] if 'e' in w), 'ví dụ')
+    a = open(os.path.join(ROOT, 'on-tap', 'app.js'), encoding='utf-8').read()
+    a = re.sub(r'const GT_COUNT = \[[^\]]*\], GT_LESSONS = \[[^\]]*\];', 'const GT_COUNT = %s, GT_LESSONS = %s;' % (json.dumps(counts), json.dumps(nles)).replace(',', ', ') if False else 'const GT_COUNT = %s, GT_LESSONS = %s;' % (json.dumps(counts), json.dumps(nles)), a)
+    open(os.path.join(ROOT, 'on-tap', 'app.js'), 'w', encoding='utf-8').write(a)
+    # File bài khóa: KHÔNG đưa lên repo, chỉ lưu vào thư mục dự án / máy người dùng
+    json.dump({'type': 'onluot-baikhoa', 'books': khoa}, open('/mnt/project-files/on-luot/bai-khoa-giao-trinh-han-ngu.json', 'w', encoding='utf-8'), ensure_ascii=False)
