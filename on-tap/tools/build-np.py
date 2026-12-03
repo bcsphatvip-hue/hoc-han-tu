@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Tạo on-tap/data/np-gt.json (ngữ pháp theo bài của Giáo trình Hán ngữ 6 quyển) từ tools/ngu-phap-gt.txt.
+Chạy từ thư mục gốc repo: python3 on-tap/tools/build-np.py"""
+import json, os, re
+HERE = os.path.dirname(os.path.abspath(__file__))
+src = open(os.path.join(HERE, 'build.py'), encoding='utf-8').read()
+exec(src[:src.index('\nmine = {}')])          # dùng chung hàm py() (pinyin có tách từ) của build.py
+OUTD = os.path.join(ROOT, 'on-tap', 'data')
+
+books, cur, pt = {}, None, None
+for line in open(os.path.join(HERE, 'ngu-phap-gt.txt'), encoding='utf-8'):
+    line = line.rstrip('\n')
+    m = re.match(r'# (\d) (\d+)$', line)
+    if m: cur = books.setdefault('gt' + m[1], {}).setdefault(int(m[2]), []); continue
+    if line.startswith('#') and not line.startswith('##') or not line.strip(): continue
+    if line.startswith('## '):
+        t, f, d = [x.strip() for x in line[3:].split('|')]
+        pt = {'t': t, 'f': '' if f == '—' else f, 'd': d, 'e': []}; cur.append(pt); continue
+    zh, vi = line.split(' = ', 1)
+    pt['e'].append([zh.strip(), py(zh.strip()) if re.search(r'[一-鿿]', zh) else '', vi.strip()])
+
+out = {}
+for gid, les in books.items():
+    data = json.load(open(os.path.join(OUTD, gid + '.json'), encoding='utf-8'))
+    nums = [int(re.match(r'Bài (\d+)', l['t'])[1]) for l in data]
+    out[gid] = [les.get(n, []) for n in nums]
+    miss = sorted(set(les) - set(nums))
+    if miss: print('Không khớp bài', gid, miss)
+json.dump(out, open(os.path.join(OUTD, 'np-gt.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print({g: sum(map(len, v)) for g, v in out.items()})

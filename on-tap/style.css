@@ -105,3 +105,5 @@ textarea { min-height: 180px; }
 .form label { font-size: 14px; color: var(--mute); }
 .muted { color: var(--mute); }
 pre.fmt { background: #f6f6f6; padding: 10px; border-radius: 8px; white-space: pre-wrap; font-size: 14px; }
+.ex .p[data-say] { cursor: pointer; }
+.ex .p[data-say]::after { content: " 🔊"; font-size: 13px; filter: grayscale(1); }
