@@ -1,5 +1,5 @@
 // Ôn Lướt: lưu app vào máy để mở được khi không có mạng
-const CACHE = 'onluot-v11';
+const CACHE = 'onluot-v12';
 const DATA = 'onluot-data-v1';   // nét viết, âm thanh, font: tải một lần, dùng mãi
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png',
   'data/truyen.json', 'data/np-gt.json', 'data/py-chars.json',
