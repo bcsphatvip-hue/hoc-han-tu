@@ -36,7 +36,7 @@ aud = {l.strip() for l in open(os.path.join(ROOT, 'data/audio.txt'), encoding='u
 ws, cs = set(), set()
 for f in glob.glob(os.path.join(OUTD, '*.json')):
     b = os.path.basename(f)
-    if b in ('truyen.json', 'np-gt.json', 'offline.json'): continue
+    if b in ('truyen.json', 'np-gt.json', 'offline.json', 'py-chars.json'): continue
     for l in json.load(open(f, encoding='utf-8')):
         for w in l['w']:
             ws.add(w['h']); cs.update(han(w['h']))
@@ -57,6 +57,8 @@ for f in glob.glob(os.path.join(OUTD, '*.json')):
     allc.update(han(open(f, encoding='utf-8').read()))
 allc.update(han(open(os.path.join(ROOT, 'content-grammar.js'), encoding='utf-8').read()))
 for l in open(os.path.join(ROOT, 'data/hsk2025.tsv'), encoding='utf-8'): allc.update(han(l.split('\t')[0]))
+# thêm ~9.500 chữ thông dụng (máy nhận giọng nói có thể trả về chữ ngoài giáo trình)
+for l in open(os.path.join(ROOT, 'data/chars.txt'), encoding='utf-8'): allc.update(han(l.split('\t')[0]))
 pyc = {c: ' '.join(sorted(set(_pinyin(c, style=_Style.NORMAL, heteronym=True)[0]))) for c in sorted(allc)}
 json.dump(pyc, open(os.path.join(OUTD, 'py-chars.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('py-chars:', len(pyc), 'chữ')

@@ -169,7 +169,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 14 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 15 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -358,17 +358,35 @@ async function exOkList(g, id) {
 /* ---- Nói thay vì gõ: nhận giọng nói tiếng Trung, so theo pinyin để không bắt lỗi oan chữ đồng âm ---- */
 let PYC = null;
 const loadPYC = async () => PYC || (PYC = await fetch('data/py-chars.json').then(r => r.json()).catch(() => ({})));
-const sameSound = (a, b) => a === b || (PYC && PYC[a] && PYC[b] && PYC[a].split(' ').some(x => PYC[b].split(' ').includes(x)));
-// Thay chữ máy nghe ra bằng chữ của đáp án khi hai chữ cùng âm (他/她, 在/再…), giữ nguyên chỗ khác.
+// 0 = khác âm, 1 = cùng âm (không tính thanh điệu), 2 = gần âm (lỗi người Việt hay gặp: z/zh, c/ch, s/sh, -n/-ng)
+const near = y => y.replace(/^([zcs])h/, '$1').replace(/ng$/, 'n');
+function soundCmp(a, b) {
+  if (a === b) return 1;
+  const A = PYC && PYC[a], B = PYC && PYC[b]; if (!A || !B) return 0;
+  const x = A.split(' '), y = B.split(' ');
+  if (x.some(t => y.includes(t))) return 1;
+  const ny = y.map(near); return x.some(t => ny.includes(near(t))) ? 2 : 0;
+}
+const sameSound = (a, b) => soundCmp(a, b) > 0;
+// Máy nghe có thể trả về số (18, 601): đổi sang chữ Hán để so với đáp án
+const DIG = '零一二三四五六七八九';
+function numZh(t, ans) {
+  return t.replace(/\d+/g, d => { if ((ans.match(/\d+/g) || []).includes(d)) return d;
+    const n = +d; if (d.length > 1 && d[0] === '0' || n >= 100) return [...d].map(c => DIG[c]).join('');
+    if (n < 10) return DIG[n]; return (n >= 20 ? DIG[Math.floor(n / 10)] : '') + '十' + (n % 10 ? DIG[n % 10] : ''); });
+}
+// Thay chữ máy nghe ra bằng chữ của đáp án khi hai chữ cùng âm (他/她, 在/再…) hoặc gần âm, giữ nguyên chỗ khác.
 function fixHomophones(heard, ans) {
+  heard = numZh(heard, ans);
   const A = [...heard], B = [...ans], n = A.length, m = B.length, L = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = sameSound(A[i], B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-  let i = 0, j = 0, out = '', fixed = [];
+  let i = 0, j = 0, out = '', fixed = [], nearly = [];
   while (i < n && j < m) {
-    if (sameSound(A[i], B[j])) { if (A[i] !== B[j]) fixed.push([A[i], B[j]]); out += B[j]; i++; j++; }
+    const k = soundCmp(A[i], B[j]);
+    if (k) { if (A[i] !== B[j]) (k === 1 ? fixed : nearly).push([A[i], B[j]]); out += B[j]; i++; j++; }
     else if (L[i + 1][j] >= L[i][j + 1]) { out += A[i]; i++; } else j++;
   }
-  return {text: out + A.slice(i).join(''), fixed, score: L[0][0] / Math.max(m, 1)};
+  return {text: out + A.slice(i).join(''), fixed, nearly, score: L[0][0] / Math.max(m, 1)};
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 /* iPhone có lỗi (WebKit 321436): nếu một lượt nghe bị cắt ngang bằng stop()/abort() thì mọi lượt sau
@@ -404,7 +422,7 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   const finish = () => {
     if (!live) return; live = false; busy = false; clearTimeout(cap); clearTimeout(dog);
     if (!started) return onFail('cancel');
-    if (best && best.raw) onText(best.raw); else onFail(heard ? 'no-speech' : 'stuck');
+    if (best && best.raw) onText(best.text, best.raw); else onFail(heard ? 'no-speech' : 'stuck');
   };
   btn.classList.add('rec'); btn.textContent = '● Chờ một chút…'; btn.onclick = finish;
   if (rec) {   // bộ nghe lần trước chưa tự tắt: chờ (tối đa 20 giây), quá lâu mới buộc tắt
@@ -429,7 +447,7 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
     if (!cands.length) return;
     const scored = cands.map(t => ({...fixHomophones(t, ans), raw: t})).sort((a, b) => b.score - a.score);
     best = scored[0];
-    if (onPartial) onPartial(best.raw);
+    if (onPartial) onPartial(best.text);
   };
   r.onerror = e => {
     if (!live || ['no-speech', 'aborted'].includes(e.error)) return;
@@ -600,8 +618,8 @@ async function exercise(g, li, id) {
     const mic = $('#mic');
     const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
     const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
-      text => { micReset(); inp.value = text; voice = {raw: text};
-        $('#mhelp').textContent = text ? 'Xem lại chữ trong ô, sửa nếu cần, rồi bấm Kiểm tra.' : MIC_HELP['no-speech']; },
+      (text, raw) => { micReset(); inp.value = text; voice = {raw, said: text};
+        $('#mhelp').textContent = text ? 'Xem lại chữ trong ô (chữ cùng âm đã được đổi theo đáp án), sửa nếu cần, rồi bấm Kiểm tra.' : MIC_HELP['no-speech']; },
       err => { micReset(); $('#mhelp').textContent = err in MIC_HELP ? MIC_HELP[err] : MIC_HELP.no; },
       t => { inp.value = t; }, t => { $('#mhelp').textContent = t; }); };
     mic.onclick = startMic;
@@ -611,10 +629,10 @@ async function exercise(g, li, id) {
       i++; step();
     };
     const reveal = () => {
-      if (voice) { const f = fixHomophones(norm(inp.value), norm(x.zh)); voice.fixed = f.fixed; inp.value = f.text; }   // trả lời bằng giọng nói: chữ đồng âm coi là đúng
+      if (voice) { const f = fixHomophones(voice.raw, norm(x.zh)); voice.fixed = f.fixed; voice.nearly = f.nearly; }   // trả lời bằng giọng nói: chữ đồng âm coi là đúng
       const typed = norm(inp.value), ans = norm(x.zh), ok = typed && typed === ans;
       let html = '';
-      const vnote = voice ? `<div class="hint" style="margin-bottom:6px">🎤 Máy nghe được: <span class="zh">${esc(voice.raw)}</span>${voice.fixed.length ? ` · coi là đúng vì cùng âm: ${voice.fixed.map(f => `<span class="zh">${esc(f[0])}→${esc(f[1])}</span>`).join(', ')}` : ''}</div>` : '';
+      const vnote = voice ? `<div class="hint" style="margin-bottom:6px">🎤 Máy nghe được: <span class="zh">${esc(voice.raw)}</span>${voice.fixed.length ? ` · coi là đúng vì cùng âm: ${voice.fixed.map(f => `<span class="zh">${esc(f[0])}→${esc(f[1])}</span>`).join(', ')}` : ''}${voice.nearly.length ? ` · <b>gần đúng</b>, nên đọc rõ hơn: ${voice.nearly.map(f => `<span class="zh">${esc(f[1])}</span> <span class="muted">${esc(PYC[f[1]] || '')}</span> (máy nghe thành <span class="zh">${esc(f[0])}</span> ${esc(PYC[f[0]] || '')})`).join(', ')}` : ''}</div>` : '';
       if (ok) html = `<div class="res">${vnote}<div class="okmsg">✓ Chính xác! Câu này được cất vào mục Đã đúng.</div><div class="z zh">${hanSpans(x.zh)}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div></div>`;
       else if (typed) {
         const a = analyse(typed, ans);
