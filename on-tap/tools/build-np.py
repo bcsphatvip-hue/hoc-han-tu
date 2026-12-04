@@ -48,3 +48,15 @@ for g in out.values():
 pack = {'a': sorted(w for w in ws if w in aud), 's': sorted(c for c in cs if os.path.exists(os.path.join(ROOT, 'data/strokes', c + '.json')))}
 json.dump(pack, open(os.path.join(OUTD, 'offline.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('offline:', len(pack['a']), 'âm thanh,', len(pack['s']), 'nét viết')
+
+# Thư viện phát âm cho chấm bài bằng giọng nói: chữ → các cách đọc (không dấu thanh)
+from pypinyin import pinyin as _pinyin, Style as _Style
+allc = set(cs)
+for f in glob.glob(os.path.join(OUTD, '*.json')):
+    if os.path.basename(f) in ('offline.json', 'py-chars.json'): continue
+    allc.update(han(open(f, encoding='utf-8').read()))
+allc.update(han(open(os.path.join(ROOT, 'content-grammar.js'), encoding='utf-8').read()))
+for l in open(os.path.join(ROOT, 'data/hsk2025.tsv'), encoding='utf-8'): allc.update(han(l.split('\t')[0]))
+pyc = {c: ' '.join(sorted(set(_pinyin(c, style=_Style.NORMAL, heteronym=True)[0]))) for c in sorted(allc)}
+json.dump(pyc, open(os.path.join(OUTD, 'py-chars.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print('py-chars:', len(pyc), 'chữ')

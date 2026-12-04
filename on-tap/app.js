@@ -158,7 +158,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 9 (3/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 10 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -344,6 +344,46 @@ async function exOkList(g, id) {
   };
 }
 
+/* ---- Nói thay vì gõ: nhận giọng nói tiếng Trung, so theo pinyin để không bắt lỗi oan chữ đồng âm ---- */
+let PYC = null;
+const loadPYC = async () => PYC || (PYC = await fetch('data/py-chars.json').then(r => r.json()).catch(() => ({})));
+const sameSound = (a, b) => a === b || (PYC && PYC[a] && PYC[b] && PYC[a].split(' ').some(x => PYC[b].split(' ').includes(x)));
+// Thay chữ máy nghe ra bằng chữ của đáp án khi hai chữ cùng âm (他/她, 在/再…), giữ nguyên chỗ khác.
+function fixHomophones(heard, ans) {
+  const A = [...heard], B = [...ans], n = A.length, m = B.length, L = Array.from({length: n + 1}, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = sameSound(A[i], B[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = '', fixed = [];
+  while (i < n && j < m) {
+    if (sameSound(A[i], B[j])) { if (A[i] !== B[j]) fixed.push([A[i], B[j]]); out += B[j]; i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) { out += A[i]; i++; } else j++;
+  }
+  return {text: out + A.slice(i).join(''), fixed, score: L[0][0] / Math.max(m, 1)};
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function listen(ans, btn, onText, onFail) {
+  if (!SR) return onFail('no');
+  const r = new SR(); r.lang = 'zh-CN'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+  let got = false;
+  btn.classList.add('rec'); btn.textContent = '● Đang nghe… (bấm để dừng)'; btn.onclick = () => r.stop();
+  r.onresult = async e => {
+    got = true; await loadPYC();
+    const alts = [...e.results[0]].map(x => norm(x.transcript)).filter(Boolean);
+    // chọn cách nghe giống đáp án nhất (theo âm), rồi sửa chữ đồng âm
+    const best = alts.map(t => fixHomophones(t, ans)).sort((a, b) => b.score - a.score)[0];
+    onText(best ? best.text : '', best ? best.fixed : [], alts[0] || '');
+  };
+  r.onerror = e => { got = true; onFail(e.error); };
+  r.onend = () => { if (!got) onFail('no-speech'); };
+  try { r.start(); } catch { onFail('no'); }
+}
+const MIC_HELP = {
+  'no': 'Máy này chưa cho app dùng nhận giọng nói. Cách thay thế: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) rồi bấm biểu tượng 🎤 trên bàn phím để đọc.',
+  'not-allowed': 'Bạn chưa cho phép dùng micro. Vào Cài đặt → Safari (hoặc Quyền riêng tư → Micro / Nhận dạng giọng nói) để bật, hoặc dùng 🎤 trên bàn phím tiếng Trung.',
+  'service-not-allowed': 'iPhone chặn nhận giọng nói trong app ở màn hình chính. Hãy dùng 🎤 trên bàn phím tiếng Trung (简体拼音), kết quả cũng như vậy.',
+  'network': 'Cần có mạng để nhận giọng nói. Kết nối mạng rồi thử lại.',
+  'no-speech': 'Chưa nghe thấy gì. Bấm 🎤 và đọc to, rõ hơn nhé.'
+};
+
 const norm = s => s.replace(/[\s，。！？、,.!?;；:："“”'‘’—\-…《》()（）]/g, '');
 // So từng chữ (LCS): đánh dấu chữ đúng / thiếu / thừa.
 function diffChars(a, b) {   // a = bài làm, b = đáp án
@@ -482,9 +522,17 @@ async function exercise(g, li, id) {
     view.innerHTML = `<div class="prog"><i style="width:${i / q.length * 100}%"></i></div><div class="q">
       <div class="hint">Câu ${i + 1}/${q.length} · Dịch ${x.kind} này sang tiếng Trung${i >= first ? ' (làm lại)' : ''}</div>
       <div class="vi">${esc(x.vi)}</div>
-      <input id="ans" class="zh" placeholder="Gõ chữ Hán…" autocomplete="off" autocorrect="off" lang="zh">
-      <div class="act"><button class="btn k" id="see">Kiểm tra</button></div><div id="res"></div></div>`;
-    const inp = $('#ans'); inp.focus({preventScroll: true});
+      <input id="ans" class="zh" placeholder="Gõ chữ Hán hoặc bấm 🎤 để nói…" autocomplete="off" autocorrect="off" lang="zh">
+      <div class="act"><button class="btn" id="mic">🎤 Nói</button><button class="btn k" id="see">Kiểm tra</button></div><div id="mhelp" class="hint"></div><div id="res"></div></div>`;
+    const inp = $('#ans'); if (!SR) inp.focus({preventScroll: true});
+    let voice = null;   // {fixed: [[nghe, sửa]], raw} khi trả lời bằng giọng nói
+    const mic = $('#mic');
+    const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
+    const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
+      (text, fixed, raw) => { micReset(); inp.value = text; voice = {fixed, raw}; if (text) reveal(); else $('#mhelp').textContent = MIC_HELP['no-speech']; },
+      err => { micReset(); $('#mhelp').textContent = MIC_HELP[err] || MIC_HELP.no; }); };
+    mic.onclick = startMic;
+    inp.oninput = () => { voice = null; };
     const done = good => {
       if (good) { const o = exOk(); o[okKey(g, x.zh)] = Date.now(); store.set('exok', o); if (i < first) right++; }
       else if (i < first) q.push(x);
@@ -493,11 +541,12 @@ async function exercise(g, li, id) {
     const reveal = () => {
       const typed = norm(inp.value), ans = norm(x.zh), ok = typed && typed === ans;
       let html = '';
-      if (ok) html = `<div class="res"><div class="okmsg">✓ Chính xác! Câu này được cất vào mục Đã đúng.</div><div class="z zh">${hanSpans(x.zh)}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div></div>`;
+      const vnote = voice ? `<div class="hint" style="margin-bottom:6px">🎤 Máy nghe được: <span class="zh">${esc(voice.raw)}</span>${voice.fixed.length ? ` · coi là đúng vì cùng âm: ${voice.fixed.map(f => `<span class="zh">${esc(f[0])}→${esc(f[1])}</span>`).join(', ')}` : ''}</div>` : '';
+      if (ok) html = `<div class="res">${vnote}<div class="okmsg">✓ Chính xác! Câu này được cất vào mục Đã đúng.</div><div class="z zh">${hanSpans(x.zh)}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div></div>`;
       else if (typed) {
         const a = analyse(typed, ans);
         const errs = store.get('exerr', {}); a.keys.forEach(k => errs[k] = (errs[k] || 0) + 1); store.set('exerr', errs);
-        html = `<div class="res"><div class="h3" style="margin-top:0">Bài của bạn</div><div class="z zh cmp">${a.mine}</div>
+        html = `<div class="res">${vnote}<div class="h3" style="margin-top:0">Bài của bạn</div><div class="z zh cmp">${a.mine}</div>
           <div class="h3">Đáp án</div><div class="z zh cmp">${a.right}</div><div class="p" data-say="${esc(x.zh)}">${esc(x.py)}</div>
           ${a.notes.length ? `<div class="h3">Phân tích lỗi</div><ul class="why">${a.notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
           <p class="muted" style="font-size:13px;margin:8px 0 0">Câu dịch có thể có nhiều cách đúng. Nếu câu của bạn cũng đúng nghĩa, bấm "Mình đúng".</p></div>`;
@@ -508,7 +557,7 @@ async function exercise(g, li, id) {
       if (gs.length) html += `<div class="h3">Ngữ pháp, cách nói trong câu</div>` + gs.map(p => `<div class="gp"><b>${esc(p.t)}</b>${p.f ? ` <span class="zh muted">${esc(p.f)}</span>` : ''}<div>${esc(p.d)}</div>
         ${(p.e || []).slice(0, 2).map(e => `<div class="ex" style="margin:6px 0 0"><div class="z zh">${hanSpans(e[0])}</div>${e[1] ? `<div class="p" data-say="${esc(e[0])}">${esc(e[1])}</div>` : ''}<div class="v">${esc(e[2])}</div></div>`).join('')}</div>`).join('');
       html += `<div class="act">${ok ? '<button class="btn k" id="ok">Tiếp ›</button>' : '<button class="btn" id="no">Mình sai</button><button class="btn k" id="ok">Mình đúng</button>'}</div>`;
-      $('#res').innerHTML = html; $('.q > .act').remove(); inp.disabled = true;
+      $('#res').innerHTML = html; $('.q > .act').remove(); $('#mhelp').remove(); inp.disabled = true;
       $('#res').onclick = e => {
         const sp = e.target.closest('[data-say]'); if (sp) return say(sp.dataset.say);
         const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null);
