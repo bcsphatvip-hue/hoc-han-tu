@@ -63,12 +63,23 @@ function autoStory(ch, d) {
 
 /* ---------- Phát âm ---------- */
 let AUDIO = null;
-const player = new Audio();
+// Phát bằng Web Audio, không dùng thẻ <audio>: trên iPhone, sau khi thẻ <audio> phát xong,
+// nhận giọng nói có thể "đang nghe" mãi mà không trả chữ.
+let actx = null, src = null;
+const audioCtx = () => { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+  if (actx && actx.state !== 'running') actx.resume().catch(() => {}); return actx; };
 async function say(text) {
-  player.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const ctx = audioCtx();   // mở khóa âm thanh ngay trong lúc bấm (yêu cầu của iPhone)
+  if (src) { try { src.stop(); } catch {} src = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (!AUDIO) AUDIO = await fetch('../data/audio.txt').then(r => r.text()).then(t => new Set(t.split('\n').map(s => s.trim()))).catch(() => new Set());
-  if (AUDIO.has(text)) { player.src = '../audio/' + encodeURIComponent(text) + '.mp3'; player.play().catch(e => { if (e.name !== 'AbortError') tts(text); }); }
-  else tts(text);
+  if (!ctx || !AUDIO.has(text)) return tts(text);
+  try {
+    const buf = await fetch('../audio/' + encodeURIComponent(text) + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    const ab = await new Promise((ok, no) => ctx.decodeAudioData(buf, ok, no));
+    if (src) { try { src.stop(); } catch {} }
+    src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination); src.start();
+  } catch { tts(text); }
 }
 function tts(text) {
   if (!('speechSynthesis' in window)) return;
@@ -158,7 +169,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 11 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 12 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -362,20 +373,30 @@ function fixHomophones(heard, ans) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 // Nghe nhanh: hiện chữ ngay khi đang nói; dừng ngay khi đã khớp đáp án, hoặc sau 0,9 giây im lặng
 // (không chờ iPhone tự kết thúc, vốn mất 2–3 giây).
-function listen(ans, btn, onText, onFail, onPartial) {
+let listening = false;
+function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
   loadPYC();
+  if (listening) return; listening = true;
+  if (src) { try { src.stop(); } catch {} src = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (actx && actx.state === 'running') actx.suspend().catch(() => {});   // nhường micro cho nhận giọng nói
   const r = new SR(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-  let best = null, raw = '', done = false, quiet = 0, cap = 0;
+  let best = null, raw = '', done = false, quiet = 0, cap = 0, heard = false;
+  const status = t => onStatus && onStatus(t);
   const finish = () => {
-    if (done) return; done = true; clearTimeout(quiet); clearTimeout(cap);
+    if (done) return; done = true; listening = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog);
     try { r.abort(); } catch {}
-    if (best && best.text) onText(best.text, best.fixed, raw); else onFail('no-speech');
+    if (best && best.text) onText(best.text, best.fixed, raw); else onFail(heard ? 'no-speech' : 'stuck');
   };
   btn.classList.add('rec'); btn.textContent = '● Đang nghe… (bấm để xong)'; btn.onclick = finish;
   cap = setTimeout(finish, 12000);
+  // canh chừng: 4 giây mà micro chưa bắt đầu thu thì dừng và hướng dẫn cách khác (không treo mãi)
+  const dog = setTimeout(() => { if (!heard && !best) finish(); }, 4000);
+  r.onaudiostart = () => { heard = true; clearTimeout(dog); status('Đang nghe… hãy đọc câu tiếng Trung'); };
+  r.onspeechstart = () => status('Đã nghe thấy giọng nói…');
   r.onresult = e => {
-    if (done) return;
+    if (done) return; heard = true;
     // ghép mọi đoạn đã nghe; với đoạn cuối thử cả 5 cách nghe và chọn cách giống đáp án nhất (theo âm)
     const head = [...e.results].slice(0, -1).map(x => x[0].transcript).join(''), last = e.results[e.results.length - 1];
     // iPhone có lúc trả về cả câu trong đoạn cuối: khi đó không ghép thêm phần đầu kẻo bị lặp
@@ -388,16 +409,19 @@ function listen(ans, btn, onText, onFail, onPartial) {
     if (best.score >= 1 && [...best.text].length === [...ans].length) return finish();   // nói đúng hết: dừng ngay
     quiet = setTimeout(finish, last.isFinal ? 400 : 900);
   };
-  r.onerror = e => { if (done) return; if (e.error === 'no-speech' || e.error === 'aborted') return finish(); done = true; clearTimeout(quiet); clearTimeout(cap); onFail(e.error); };
+  r.onerror = e => { if (done) return; if (e.error === 'no-speech' || e.error === 'aborted') return finish(); done = true; listening = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog); onFail(e.error); };
   r.onend = () => finish();
-  try { r.start(); } catch { done = true; onFail('no'); }
+  try { r.start(); } catch { done = true; listening = false; clearTimeout(dog); clearTimeout(cap); onFail('no'); }
 }
 const MIC_HELP = {
   'no': 'Máy này chưa cho app dùng nhận giọng nói. Cách thay thế: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) rồi bấm biểu tượng 🎤 trên bàn phím để đọc.',
   'not-allowed': 'Bạn chưa cho phép dùng micro. Vào Cài đặt → Safari (hoặc Quyền riêng tư → Micro / Nhận dạng giọng nói) để bật, hoặc dùng 🎤 trên bàn phím tiếng Trung.',
   'service-not-allowed': 'iPhone chặn nhận giọng nói trong app ở màn hình chính. Hãy dùng 🎤 trên bàn phím tiếng Trung (简体拼音), kết quả cũng như vậy.',
   'network': 'Cần có mạng để nhận giọng nói. Kết nối mạng rồi thử lại.',
-  'no-speech': 'Chưa nghe thấy gì. Bấm 🎤 và đọc to, rõ hơn nhé.'
+  'no-speech': 'Chưa nghe thấy gì. Bấm 🎤 và đọc to, rõ hơn nhé.',
+  'stuck': 'Micro của iPhone chưa phản hồi. Bấm 🎤 Nói lại một lần nữa. Nếu vẫn không được: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) và bấm 🎤 trên bàn phím; đọc xong app tự chấm.',
+  'audio-capture': 'Không mở được micro (có thể app khác đang dùng). Đóng app đó rồi thử lại.',
+  'language-not-supported': 'Máy chưa hỗ trợ nhận giọng nói tiếng Trung. Vào Cài đặt → Siri, bật Siri, rồi thử lại; hoặc dùng 🎤 trên bàn phím tiếng Trung.'
 };
 
 const norm = s => s.replace(/[\s，。！？、,.!?;；:："“”'‘’—\-…《》()（）]/g, '');
@@ -548,9 +572,13 @@ async function exercise(g, li, id) {
     const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
       (text, fixed, raw) => { micReset(); inp.value = text; voice = {fixed, raw}; if (text) reveal(); else $('#mhelp').textContent = MIC_HELP['no-speech']; },
       err => { micReset(); $('#mhelp').textContent = MIC_HELP[err] || MIC_HELP.no; },
-      t => { inp.value = t; }); };
+      t => { inp.value = t; }, t => { $('#mhelp').textContent = t; }); };
     mic.onclick = startMic;
-    inp.oninput = () => { voice = null; };
+    // Đọc bằng 🎤 trên bàn phím iPhone: chữ khớp đáp án (theo âm) là chấm luôn, không cần bấm Kiểm tra
+    let kbt = 0;
+    inp.oninput = () => { voice = null; clearTimeout(kbt);
+      kbt = setTimeout(() => { if (inp.disabled) return; const f = fixHomophones(norm(inp.value), norm(x.zh));
+        if (f.score >= 1 && [...f.text].length === [...norm(x.zh)].length) { voice = f.fixed.length ? {fixed: f.fixed, raw: norm(inp.value)} : null; inp.value = f.text; reveal(); } }, 600); };
     const done = good => {
       if (good) { const o = exOk(); o[okKey(g, x.zh)] = Date.now(); store.set('exok', o); if (i < first) right++; }
       else if (i < first) q.push(x);
