@@ -169,7 +169,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 12 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 13 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -371,32 +371,56 @@ function fixHomophones(heard, ans) {
   return {text: out + A.slice(i).join(''), fixed, score: L[0][0] / Math.max(m, 1)};
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-// Nghe nhanh: hiện chữ ngay khi đang nói; dừng ngay khi đã khớp đáp án, hoặc sau 0,9 giây im lặng
-// (không chờ iPhone tự kết thúc, vốn mất 2–3 giây).
-let listening = false;
-function listen(ans, btn, onText, onFail, onPartial, onStatus) {
+/* iPhone có lỗi (WebKit 321436): nếu một lượt nghe bị cắt ngang bằng stop()/abort() thì mọi lượt sau
+   "điếc" (micro bật nhưng không ra chữ) cho tới khi tắt hẳn app. Cách duy nhất được xác nhận chạy lặp lại:
+   trước mỗi lượt đọc một câu nhắc ngắn bằng giọng máy, mở bộ nghe mới 0,4 giây sau khi câu nhắc xong,
+   và để bộ nghe TỰ kết thúc (không bao giờ cắt). Vì vậy:
+   - màn hình vẫn chấm ngay khi bạn nói đúng / im lặng 0,9 giây, nhưng bộ nghe chạy nốt ngầm rồi tự tắt;
+   - lần bấm 🎤 sau chờ bộ nghe cũ tắt xong mới mở bộ mới. */
+let rec = null, recEnd = Promise.resolve(), busy = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function cue() {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return res();
+    const vs = speechSynthesis.getVoices(), vi = vs.find(v => /^vi/i.test(v.lang)), zh = vs.find(v => /zh[-_]CN/i.test(v.lang));
+    const u = new SpeechSynthesisUtterance(vi || !zh ? 'Mời bạn đọc' : '请说');
+    u.lang = vi || !zh ? 'vi-VN' : 'zh-CN'; if (vi || zh) u.voice = vi || zh; u.rate = 1.1;
+    let ok = false; const go = () => { if (ok) return; ok = true; clearTimeout(t); setTimeout(res, 400); };
+    const t = setTimeout(go, 3000);   // câu nhắc không báo xong: vẫn tiếp tục
+    u.onend = go; u.onerror = go;
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  });
+}
+async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
+  if (busy) return; busy = true;
   loadPYC();
-  if (listening) return; listening = true;
   if (src) { try { src.stop(); } catch {} src = null; }
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (actx && actx.state === 'running') actx.suspend().catch(() => {});   // nhường micro cho nhận giọng nói
-  const r = new SR(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-  let best = null, raw = '', done = false, quiet = 0, cap = 0, heard = false;
+  let best = null, raw = '', live = true, started = false, heard = false, quiet = 0, cap = 0, dog = 0;
   const status = t => onStatus && onStatus(t);
+  // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
   const finish = () => {
-    if (done) return; done = true; listening = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog);
-    try { r.abort(); } catch {}
+    if (!live) return; live = false; busy = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog);
+    if (!started) return onFail('cancel');
     if (best && best.text) onText(best.text, best.fixed, raw); else onFail(heard ? 'no-speech' : 'stuck');
   };
-  btn.classList.add('rec'); btn.textContent = '● Đang nghe… (bấm để xong)'; btn.onclick = finish;
-  cap = setTimeout(finish, 12000);
-  // canh chừng: 4 giây mà micro chưa bắt đầu thu thì dừng và hướng dẫn cách khác (không treo mãi)
-  const dog = setTimeout(() => { if (!heard && !best) finish(); }, 4000);
-  r.onaudiostart = () => { heard = true; clearTimeout(dog); status('Đang nghe… hãy đọc câu tiếng Trung'); };
-  r.onspeechstart = () => status('Đã nghe thấy giọng nói…');
+  btn.classList.add('rec'); btn.textContent = '● Chờ một chút…'; btn.onclick = finish;
+  if (rec) {   // bộ nghe lần trước chưa tự tắt: chờ (tối đa 20 giây), quá lâu mới buộc tắt
+    status('Đang chờ micro lần trước tắt…');
+    await Promise.race([recEnd, wait(20000)]);
+    if (rec) { try { rec.abort(); } catch {} rec = null; }
+    if (!live) return;
+  }
+  status('Nghe câu nhắc, rồi đọc câu tiếng Trung');
+  await cue(); if (!live) return;
+  const r = new SR(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+  let kill = 0;
+  rec = r; recEnd = new Promise(res => { r.onend = () => { clearTimeout(kill); if (rec === r) rec = null; res(); finish(); }; });
+  r.onaudiostart = () => { heard = true; clearTimeout(dog); if (live) status('Đang nghe… hãy đọc câu tiếng Trung'); };
+  r.onspeechstart = () => { if (live) status('Đã nghe thấy giọng nói…'); };
   r.onresult = e => {
-    if (done) return; heard = true;
+    if (!live) return; heard = true;
     // ghép mọi đoạn đã nghe; với đoạn cuối thử cả 5 cách nghe và chọn cách giống đáp án nhất (theo âm)
     const head = [...e.results].slice(0, -1).map(x => x[0].transcript).join(''), last = e.results[e.results.length - 1];
     // iPhone có lúc trả về cả câu trong đoạn cuối: khi đó không ghép thêm phần đầu kẻo bị lặp
@@ -406,12 +430,19 @@ function listen(ans, btn, onText, onFail, onPartial, onStatus) {
     best = scored[0]; raw = cands[0];
     if (onPartial) onPartial(best.text);
     clearTimeout(quiet);
-    if (best.score >= 1 && [...best.text].length === [...ans].length) return finish();   // nói đúng hết: dừng ngay
-    quiet = setTimeout(finish, last.isFinal ? 400 : 900);
+    if (best.score >= 1 && [...best.text].length === [...ans].length) return finish();   // nói đúng hết: chấm ngay
+    quiet = setTimeout(finish, last.isFinal ? 300 : 900);
   };
-  r.onerror = e => { if (done) return; if (e.error === 'no-speech' || e.error === 'aborted') return finish(); done = true; listening = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog); onFail(e.error); };
-  r.onend = () => finish();
-  try { r.start(); } catch { done = true; listening = false; clearTimeout(dog); clearTimeout(cap); onFail('no'); }
+  r.onerror = e => {
+    if (!live || ['no-speech', 'aborted'].includes(e.error)) return;
+    live = false; busy = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog); onFail(e.error);
+  };
+  btn.textContent = '● Đang nghe… (bấm để xong)';
+  try { r.start(); started = true; }
+  catch { rec = null; live = false; busy = false; return onFail('no'); }
+  cap = setTimeout(finish, 12000);
+  dog = setTimeout(() => { if (!heard && !best) finish(); }, 5000);   // micro không phản hồi: báo cách khác
+  kill = setTimeout(() => { if (rec === r) { try { r.abort(); } catch {} } }, 30000);   // chốt cuối, gần như không xảy ra
 }
 const MIC_HELP = {
   'no': 'Máy này chưa cho app dùng nhận giọng nói. Cách thay thế: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) rồi bấm biểu tượng 🎤 trên bàn phím để đọc.',
@@ -419,7 +450,8 @@ const MIC_HELP = {
   'service-not-allowed': 'iPhone chặn nhận giọng nói trong app ở màn hình chính. Hãy dùng 🎤 trên bàn phím tiếng Trung (简体拼音), kết quả cũng như vậy.',
   'network': 'Cần có mạng để nhận giọng nói. Kết nối mạng rồi thử lại.',
   'no-speech': 'Chưa nghe thấy gì. Bấm 🎤 và đọc to, rõ hơn nhé.',
-  'stuck': 'Micro của iPhone chưa phản hồi. Bấm 🎤 Nói lại một lần nữa. Nếu vẫn không được: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) và bấm 🎤 trên bàn phím; đọc xong app tự chấm.',
+  'stuck': 'Micro của iPhone chưa phản hồi. Bấm 🎤 Nói lại. Nếu vẫn không được: vuốt tắt hẳn app (vuốt lên từ đáy màn hình, đẩy app lên) rồi mở lại. Hoặc bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) và bấm 🎤 trên bàn phím; đọc xong app tự chấm.',
+  'cancel': '',
   'audio-capture': 'Không mở được micro (có thể app khác đang dùng). Đóng app đó rồi thử lại.',
   'language-not-supported': 'Máy chưa hỗ trợ nhận giọng nói tiếng Trung. Vào Cài đặt → Siri, bật Siri, rồi thử lại; hoặc dùng 🎤 trên bàn phím tiếng Trung.'
 };
@@ -571,7 +603,7 @@ async function exercise(g, li, id) {
     const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
     const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
       (text, fixed, raw) => { micReset(); inp.value = text; voice = {fixed, raw}; if (text) reveal(); else $('#mhelp').textContent = MIC_HELP['no-speech']; },
-      err => { micReset(); $('#mhelp').textContent = MIC_HELP[err] || MIC_HELP.no; },
+      err => { micReset(); $('#mhelp').textContent = err in MIC_HELP ? MIC_HELP[err] : MIC_HELP.no; },
       t => { inp.value = t; }, t => { $('#mhelp').textContent = t; }); };
     mic.onclick = startMic;
     // Đọc bằng 🎤 trên bàn phím iPhone: chữ khớp đáp án (theo âm) là chấm luôn, không cần bấm Kiểm tra
