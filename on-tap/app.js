@@ -158,7 +158,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 10 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 11 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -360,21 +360,37 @@ function fixHomophones(heard, ans) {
   return {text: out + A.slice(i).join(''), fixed, score: L[0][0] / Math.max(m, 1)};
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-function listen(ans, btn, onText, onFail) {
+// Nghe nhanh: hiện chữ ngay khi đang nói; dừng ngay khi đã khớp đáp án, hoặc sau 0,9 giây im lặng
+// (không chờ iPhone tự kết thúc, vốn mất 2–3 giây).
+function listen(ans, btn, onText, onFail, onPartial) {
   if (!SR) return onFail('no');
-  const r = new SR(); r.lang = 'zh-CN'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
-  let got = false;
-  btn.classList.add('rec'); btn.textContent = '● Đang nghe… (bấm để dừng)'; btn.onclick = () => r.stop();
-  r.onresult = async e => {
-    got = true; await loadPYC();
-    const alts = [...e.results[0]].map(x => norm(x.transcript)).filter(Boolean);
-    // chọn cách nghe giống đáp án nhất (theo âm), rồi sửa chữ đồng âm
-    const best = alts.map(t => fixHomophones(t, ans)).sort((a, b) => b.score - a.score)[0];
-    onText(best ? best.text : '', best ? best.fixed : [], alts[0] || '');
+  loadPYC();
+  const r = new SR(); r.lang = 'zh-CN'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+  let best = null, raw = '', done = false, quiet = 0, cap = 0;
+  const finish = () => {
+    if (done) return; done = true; clearTimeout(quiet); clearTimeout(cap);
+    try { r.abort(); } catch {}
+    if (best && best.text) onText(best.text, best.fixed, raw); else onFail('no-speech');
   };
-  r.onerror = e => { got = true; onFail(e.error); };
-  r.onend = () => { if (!got) onFail('no-speech'); };
-  try { r.start(); } catch { onFail('no'); }
+  btn.classList.add('rec'); btn.textContent = '● Đang nghe… (bấm để xong)'; btn.onclick = finish;
+  cap = setTimeout(finish, 12000);
+  r.onresult = e => {
+    if (done) return;
+    // ghép mọi đoạn đã nghe; với đoạn cuối thử cả 5 cách nghe và chọn cách giống đáp án nhất (theo âm)
+    const head = [...e.results].slice(0, -1).map(x => x[0].transcript).join(''), last = e.results[e.results.length - 1];
+    // iPhone có lúc trả về cả câu trong đoạn cuối: khi đó không ghép thêm phần đầu kẻo bị lặp
+    const cands = [...last].map(x => norm(x.transcript.includes(head) ? x.transcript : head + x.transcript)).filter(Boolean);
+    if (!cands.length) return;
+    const scored = cands.map(t => ({...fixHomophones(t, ans), raw: t})).sort((a, b) => b.score - a.score);
+    best = scored[0]; raw = cands[0];
+    if (onPartial) onPartial(best.text);
+    clearTimeout(quiet);
+    if (best.score >= 1 && [...best.text].length === [...ans].length) return finish();   // nói đúng hết: dừng ngay
+    quiet = setTimeout(finish, last.isFinal ? 400 : 900);
+  };
+  r.onerror = e => { if (done) return; if (e.error === 'no-speech' || e.error === 'aborted') return finish(); done = true; clearTimeout(quiet); clearTimeout(cap); onFail(e.error); };
+  r.onend = () => finish();
+  try { r.start(); } catch { done = true; onFail('no'); }
 }
 const MIC_HELP = {
   'no': 'Máy này chưa cho app dùng nhận giọng nói. Cách thay thế: bấm vào ô trả lời, chuyển sang bàn phím tiếng Trung (简体拼音) rồi bấm biểu tượng 🎤 trên bàn phím để đọc.',
@@ -525,12 +541,14 @@ async function exercise(g, li, id) {
       <input id="ans" class="zh" placeholder="Gõ chữ Hán hoặc bấm 🎤 để nói…" autocomplete="off" autocorrect="off" lang="zh">
       <div class="act"><button class="btn" id="mic">🎤 Nói</button><button class="btn k" id="see">Kiểm tra</button></div><div id="mhelp" class="hint"></div><div id="res"></div></div>`;
     const inp = $('#ans'); if (!SR) inp.focus({preventScroll: true});
+    if (SR) loadPYC();
     let voice = null;   // {fixed: [[nghe, sửa]], raw} khi trả lời bằng giọng nói
     const mic = $('#mic');
     const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
     const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
       (text, fixed, raw) => { micReset(); inp.value = text; voice = {fixed, raw}; if (text) reveal(); else $('#mhelp').textContent = MIC_HELP['no-speech']; },
-      err => { micReset(); $('#mhelp').textContent = MIC_HELP[err] || MIC_HELP.no; }); };
+      err => { micReset(); $('#mhelp').textContent = MIC_HELP[err] || MIC_HELP.no; },
+      t => { inp.value = t; }); };
     mic.onclick = startMic;
     inp.oninput = () => { voice = null; };
     const done = good => {
