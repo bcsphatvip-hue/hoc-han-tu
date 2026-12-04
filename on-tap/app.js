@@ -169,7 +169,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 13 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 14 (4/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -375,7 +375,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
    "điếc" (micro bật nhưng không ra chữ) cho tới khi tắt hẳn app. Cách duy nhất được xác nhận chạy lặp lại:
    trước mỗi lượt đọc một câu nhắc ngắn bằng giọng máy, mở bộ nghe mới 0,4 giây sau khi câu nhắc xong,
    và để bộ nghe TỰ kết thúc (không bao giờ cắt). Vì vậy:
-   - màn hình vẫn chấm ngay khi bạn nói đúng / im lặng 0,9 giây, nhưng bộ nghe chạy nốt ngầm rồi tự tắt;
+   - nghe cho tới khi bạn nói xong cả câu (iPhone tự dừng khi bạn ngừng nói), chữ chỉ được điền vào ô;
+     bạn xem lại, sửa nếu cần rồi tự bấm Kiểm tra. Bấm "Xong" chỉ dừng hiển thị, bộ nghe tự tắt sau;
    - lần bấm 🎤 sau chờ bộ nghe cũ tắt xong mới mở bộ mới. */
 let rec = null, recEnd = Promise.resolve(), busy = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -397,13 +398,13 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (busy) return; busy = true;
   loadPYC();
   if (src) { try { src.stop(); } catch {} src = null; }
-  let best = null, raw = '', live = true, started = false, heard = false, quiet = 0, cap = 0, dog = 0;
+  let best = null, live = true, started = false, heard = false, cap = 0, dog = 0;
   const status = t => onStatus && onStatus(t);
   // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
   const finish = () => {
-    if (!live) return; live = false; busy = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog);
+    if (!live) return; live = false; busy = false; clearTimeout(cap); clearTimeout(dog);
     if (!started) return onFail('cancel');
-    if (best && best.text) onText(best.text, best.fixed, raw); else onFail(heard ? 'no-speech' : 'stuck');
+    if (best && best.raw) onText(best.raw); else onFail(heard ? 'no-speech' : 'stuck');
   };
   btn.classList.add('rec'); btn.textContent = '● Chờ một chút…'; btn.onclick = finish;
   if (rec) {   // bộ nghe lần trước chưa tự tắt: chờ (tối đa 20 giây), quá lâu mới buộc tắt
@@ -427,20 +428,17 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
     const cands = [...last].map(x => norm(x.transcript.includes(head) ? x.transcript : head + x.transcript)).filter(Boolean);
     if (!cands.length) return;
     const scored = cands.map(t => ({...fixHomophones(t, ans), raw: t})).sort((a, b) => b.score - a.score);
-    best = scored[0]; raw = cands[0];
-    if (onPartial) onPartial(best.text);
-    clearTimeout(quiet);
-    if (best.score >= 1 && [...best.text].length === [...ans].length) return finish();   // nói đúng hết: chấm ngay
-    quiet = setTimeout(finish, last.isFinal ? 300 : 900);
+    best = scored[0];
+    if (onPartial) onPartial(best.raw);
   };
   r.onerror = e => {
     if (!live || ['no-speech', 'aborted'].includes(e.error)) return;
-    live = false; busy = false; clearTimeout(quiet); clearTimeout(cap); clearTimeout(dog); onFail(e.error);
+    live = false; busy = false; clearTimeout(cap); clearTimeout(dog); onFail(e.error);
   };
-  btn.textContent = '● Đang nghe… (bấm để xong)';
+  btn.textContent = '● Đang nghe… (nói xong bấm vào đây)';
   try { r.start(); started = true; }
   catch { rec = null; live = false; busy = false; return onFail('no'); }
-  cap = setTimeout(finish, 12000);
+  cap = setTimeout(finish, 20000);
   dog = setTimeout(() => { if (!heard && !best) finish(); }, 5000);   // micro không phản hồi: báo cách khác
   kill = setTimeout(() => { if (rec === r) { try { r.abort(); } catch {} } }, 30000);   // chốt cuối, gần như không xảy ra
 }
@@ -598,25 +596,22 @@ async function exercise(g, li, id) {
       <div class="act"><button class="btn" id="mic">🎤 Nói</button><button class="btn k" id="see">Kiểm tra</button></div><div id="mhelp" class="hint"></div><div id="res"></div></div>`;
     const inp = $('#ans'); if (!SR) inp.focus({preventScroll: true});
     if (SR) loadPYC();
-    let voice = null;   // {fixed: [[nghe, sửa]], raw} khi trả lời bằng giọng nói
+    let voice = null;   // {raw: chữ máy nghe được, fixed: [[nghe, sửa]]} khi trả lời bằng giọng nói
     const mic = $('#mic');
     const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
     const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
-      (text, fixed, raw) => { micReset(); inp.value = text; voice = {fixed, raw}; if (text) reveal(); else $('#mhelp').textContent = MIC_HELP['no-speech']; },
+      text => { micReset(); inp.value = text; voice = {raw: text};
+        $('#mhelp').textContent = text ? 'Xem lại chữ trong ô, sửa nếu cần, rồi bấm Kiểm tra.' : MIC_HELP['no-speech']; },
       err => { micReset(); $('#mhelp').textContent = err in MIC_HELP ? MIC_HELP[err] : MIC_HELP.no; },
       t => { inp.value = t; }, t => { $('#mhelp').textContent = t; }); };
     mic.onclick = startMic;
-    // Đọc bằng 🎤 trên bàn phím iPhone: chữ khớp đáp án (theo âm) là chấm luôn, không cần bấm Kiểm tra
-    let kbt = 0;
-    inp.oninput = () => { voice = null; clearTimeout(kbt);
-      kbt = setTimeout(() => { if (inp.disabled) return; const f = fixHomophones(norm(inp.value), norm(x.zh));
-        if (f.score >= 1 && [...f.text].length === [...norm(x.zh)].length) { voice = f.fixed.length ? {fixed: f.fixed, raw: norm(inp.value)} : null; inp.value = f.text; reveal(); } }, 600); };
     const done = good => {
       if (good) { const o = exOk(); o[okKey(g, x.zh)] = Date.now(); store.set('exok', o); if (i < first) right++; }
       else if (i < first) q.push(x);
       i++; step();
     };
     const reveal = () => {
+      if (voice) { const f = fixHomophones(norm(inp.value), norm(x.zh)); voice.fixed = f.fixed; inp.value = f.text; }   // trả lời bằng giọng nói: chữ đồng âm coi là đúng
       const typed = norm(inp.value), ans = norm(x.zh), ok = typed && typed === ans;
       let html = '';
       const vnote = voice ? `<div class="hint" style="margin-bottom:6px">🎤 Máy nghe được: <span class="zh">${esc(voice.raw)}</span>${voice.fixed.length ? ` · coi là đúng vì cùng âm: ${voice.fixed.map(f => `<span class="zh">${esc(f[0])}→${esc(f[1])}</span>`).join(', ')}` : ''}</div>` : '';
