@@ -65,27 +65,50 @@ function autoStory(ch, d) {
 let AUDIO = null;
 // Phát bằng Web Audio, không dùng thẻ <audio>: trên iPhone, sau khi thẻ <audio> phát xong,
 // nhận giọng nói có thể "đang nghe" mãi mà không trả chữ.
-let actx = null, src = null;
+let actx = null, src = null, sayN = 0;   // sayN: số lượt bấm nghe; bản ghi tải xong muộn của lượt cũ thì bỏ, không phát chồng
 const audioCtx = () => { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {}); return actx; };
+// Danh sách từ có bản ghi: tải sẵn khi mở app để lần bấm đầu đọc máy ngay trong lúc bấm (iPhone chỉ cho đọc khi đang bấm)
+let audioP = null;
+const audioList = () => audioP || (audioP = fetch('../data/audio.txt').then(r => { if (!r.ok) throw 0; return r.text(); })
+  .then(t => AUDIO = new Set(t.split('\n').map(s => s.trim()))).catch(() => { audioP = null; return new Set(); }));   // lỗi mạng: lần sau tải lại
+// Dừng mọi tiếng đang phát hoặc đang tải (đổi màn hình, bật micro)
+function hush() {
+  sayN++; if (src) { try { src.stop(); } catch {} src = null; }
+  if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+}
 async function say(text) {
   const ctx = audioCtx();   // mở khóa âm thanh ngay trong lúc bấm (yêu cầu của iPhone)
-  if (src) { try { src.stop(); } catch {} src = null; }
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (!AUDIO) AUDIO = await fetch('../data/audio.txt').then(r => r.text()).then(t => new Set(t.split('\n').map(s => s.trim()))).catch(() => new Set());
-  if (!ctx || !AUDIO.has(text)) return tts(text);
+  hush(); const n = sayN;
+  const list = AUDIO || await audioList(); if (n !== sayN) return;
+  if (!ctx || !list.has(text)) return tts(text);
+  const url = new URL('../audio/' + encodeURIComponent(text) + '.mp3', location.href).href;
   try {
-    const buf = await fetch('../audio/' + encodeURIComponent(text) + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
-    const ab = await new Promise((ok, no) => ctx.decodeAudioData(buf, ok, no));
-    if (src) { try { src.stop(); } catch {} }
+    const buf = await fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
+    if (n !== sayN) return;
+    const ab = await new Promise((ok, no) => ctx.decodeAudioData(buf, ok, () => no('hỏng')));
+    if (n !== sayN) return;
     src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination); src.start();
-  } catch { tts(text); }
+  } catch (e) {
+    // tệp hỏng (vd. mạng wifi công cộng trả về trang đăng nhập) đã lỡ lưu trong máy: xóa để lần sau tải lại
+    if (e === 'hỏng' && window.caches) caches.open('onluot-data-v1').then(c => c.delete(url)).catch(() => {});
+    if (n === sayN) tts(text);
+  }
 }
 function tts(text) {
-  if (!('speechSynthesis' in window)) return;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = .85;
   const v = speechSynthesis.getVoices().find(v => /zh[-_]CN/i.test(v.lang)); if (v) u.voice = v;
   speechSynthesis.cancel(); speechSynthesis.speak(u);
+  return u;
+}
+// Nút 🔊 Nghe cả bài: bấm lần nữa để dừng
+function readAloud(btn, text) {
+  const off = () => { btn.u = null; btn.classList.remove('on'); btn.textContent = '🔊 Nghe'; };
+  if (btn.u) { hush(); return off(); }
+  const u = tts(text); if (!u) return;
+  btn.u = u; btn.classList.add('on'); btn.textContent = '■ Dừng';
+  u.onend = u.onerror = () => { if (btn.u === u) off(); };
 }
 
 /* ---------- Điều hướng ---------- */
@@ -99,7 +122,7 @@ let saveScroll = null;
 window.addEventListener('scroll', () => { if (saveScroll) { clearTimeout(saveScroll.t); saveScroll.t = setTimeout(() => { scrolls[saveScroll.k] = Math.round(scrollY); store.set('scroll', scrolls); }, 300); } }, {passive: true});
 
 async function route() {
-  const id = ++navId; closeSheet(); saveScroll = null;
+  const id = ++navId; closeSheet(); hush(); saveScroll = null;
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   tabs.hidden = true; view.innerHTML = '';
   ['onclick', 'onpointerdown', 'onpointermove', 'onpointerup', 'onpointercancel', 'onpointerleave', 'oncontextmenu'].forEach(k => view[k] = null);
@@ -210,7 +233,7 @@ async function vocab(g, id) {
 }
 const ansHtml = w => `<div class="ans"><span class="py" data-say="${esc(w.h)}">${esc(w.p || '')}</span>${w.v ? `<span class="hv">${esc(w.v)}</span>` : ''}
   <div class="m">${esc(w.m || '')}</div></div>`;
-const exHtml = w => w.e ? `<div class="ex"><div class="z zh">${hanSpans(w.e[0])}</div><div class="p">${esc(w.e[1])}</div><div class="v">${esc(w.e[2])}</div></div>`
+const exHtml = w => w.e ? `<div class="ex"><div class="z zh">${hanSpans(w.e[0])}</div><div class="p" data-say="${esc(w.e[0])}">${esc(w.e[1])}</div><div class="v">${esc(w.e[2])}</div></div>`
   : `<div class="ex"><div class="v">Chưa có câu ví dụ cho từ này.</div></div>`;
 
 function bindRows(root, getW) {
@@ -416,8 +439,7 @@ const lcs = (a, b) => { const A = [...a], B = [...b]; let p = new Array(B.length
 async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
   if (busy) return; busy = true;
-  loadPYC();
-  if (src) { try { src.stop(); } catch {} src = null; }
+  loadPYC(); hush();
   let best = null, live = true, started = false, heard = false, cap = 0, dog = 0, kept = '', top = '';
   const status = t => onStatus && onStatus(t);
   // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
@@ -684,7 +706,7 @@ function docView(id) {
   view.innerHTML = `<div class="doc"><div class="zh">${hanSpans(d.x)}</div></div>
     <div class="bar"><a class="pill" href="#/doc-sua/${d.g}/${d.id}">Sửa</a><button class="pill" id="del">Xóa</button><button class="pill" id="rd">🔊 Nghe</button></div>`;
   view.onclick = e => { const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null); };
-  $('#rd').onclick = () => tts(d.x);
+  $('#rd').onclick = e => readAloud(e.currentTarget, d.x);
   $('#del').onclick = () => { if (confirm('Xóa bài đọc này?')) { store.set('docs', store.get('docs', []).filter(x => x.id !== id)); location.hash = '#/g/' + d.g + '/bai-doc'; } };
 }
 function docEdit(gid, id) {
@@ -708,11 +730,11 @@ async function khoaView(g, li, id) {
     <div class="bar">${li > 0 ? `<a class="pill" href="#/g/${g.id}/kh/${li - 1}">‹ Bài trước</a>` : ''}<button class="pill" id="rd">🔊 Nghe</button>
     ${(await lessons(g))[li + 1] ? `<a class="pill" href="#/g/${g.id}/kh/${li + 1}">Bài sau ›</a>` : ''}</div>`;
   view.onclick = e => { const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null); };
-  $('#rd').onclick = () => tts(k);
+  $('#rd').onclick = e => readAloud(e.currentTarget, k);
 }
 
 /* ---------- Khởi động ---------- */
-route();
+route(); audioList();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => {
     r.update();
