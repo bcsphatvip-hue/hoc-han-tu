@@ -7,8 +7,9 @@ const hanSpans = s => [...s].map(c => isHan(c) ? `<span data-c="${c}">${c}</span
 
 /* ---------- Lưu trữ trên máy ---------- */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('ol-' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('ol-' + k, JSON.stringify(v)); } catch { alert('Bộ nhớ trình duyệt đã đầy, không lưu được.'); } }
+  get(k, d) { try { const v = localStorage.getItem('ol-' + k), r = v ? JSON.parse(v) : d;   // dữ liệu hỏng hoặc sai kiểu: dùng mặc định
+    return d === undefined || r !== null && typeof r === typeof d && Array.isArray(r) === Array.isArray(d) ? r : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ol-' + k, JSON.stringify(v)); } catch { if (!store.full) { store.full = true; alert('Bộ nhớ trình duyệt đã đầy, không lưu được.'); } } }
 };
 const miss = store.get('miss', {});           // số lần phải bấm "Hiển thị" cho mỗi từ
 const scrolls = store.get('scroll', {});
@@ -65,11 +66,11 @@ function autoStory(ch, d) {
 let AUDIO = null;
 // Phát bằng Web Audio, không dùng thẻ <audio>: trên iPhone, sau khi thẻ <audio> phát xong,
 // nhận giọng nói có thể "đang nghe" mãi mà không trả chữ.
-let actx = null, src = null;
+let actx = null, src = null, sayN = 0;
 const audioCtx = () => { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
   if (actx && actx.state !== 'running') actx.resume().catch(() => {}); return actx; };
 async function say(text) {
-  const ctx = audioCtx();   // mở khóa âm thanh ngay trong lúc bấm (yêu cầu của iPhone)
+  const ctx = audioCtx(), my = ++sayN;   // mở khóa âm thanh ngay trong lúc bấm (yêu cầu của iPhone)
   if (src) { try { src.stop(); } catch {} src = null; }
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   if (!AUDIO) AUDIO = await fetch('../data/audio.txt').then(r => r.text()).then(t => new Set(t.split('\n').map(s => s.trim()))).catch(() => new Set());
@@ -77,9 +78,10 @@ async function say(text) {
   try {
     const buf = await fetch('../audio/' + encodeURIComponent(text) + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
     const ab = await new Promise((ok, no) => ctx.decodeAudioData(buf, ok, no));
+    if (my !== sayN) return;   // đã bấm từ khác trong lúc đang tải: chỉ phát từ bấm sau cùng
     if (src) { try { src.stop(); } catch {} }
     src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination); src.start();
-  } catch { tts(text); }
+  } catch { if (my === sayN) tts(text); }
 }
 function tts(text) {
   if (!('speechSynthesis' in window)) return;
@@ -94,9 +96,13 @@ let navId = 0;
 function setTop(title, back) { $('#title').textContent = title; document.title = title === 'Ôn Lướt' ? 'Ôn Lướt – Từ vựng tiếng Trung' : title + ' – Ôn Lướt'; $('#back').hidden = !back; }
 $('#back').onclick = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); location.hash = p[0] === 'g' && p.length > 2 && p[2] !== 'tu-vung' ? (p[2] === 'ex' ? `#/g/${p[1]}/bai-tap` : p[2] === 'kh' ? `#/g/${p[1]}/bai-doc` : `#/g/${p[1]}`) : p[0] === 'doc' && store.get('docs', []).find(d => d.id === p[1]) ? '#/g/' + store.get('docs', []).find(d => d.id === p[1]).g + '/bai-doc' : '#/'; };
 $('#size').onclick = () => { fs = {26: 30, 30: 36, 36: 42, 42: 26}[fs] || 30; store.set('fs', fs); document.documentElement.style.setProperty('--fs', fs + 'px'); };
-window.addEventListener('hashchange', route);
-let saveScroll = null;
-window.addEventListener('scroll', () => { if (saveScroll) { clearTimeout(saveScroll.t); saveScroll.t = setTimeout(() => { scrolls[saveScroll.k] = Math.round(scrollY); store.set('scroll', scrolls); }, 300); } }, {passive: true});
+let saveScroll = null, updReady = false;
+window.addEventListener('hashchange', () => updReady ? location.reload() : route());   // có bản mới đang chờ: chuyển màn hình là lúc tải lại an toàn
+// Nhớ vị trí cuộn của màn hình đang xem (lấy vị trí ngay lúc cuộn: đổi màn hình trong 300ms vẫn lưu đúng chỗ),
+// và lưu ngay khi trang bị tải lại / đóng (vd. tải lại để dùng bản mới).
+const keepScroll = () => { if (saveScroll) { scrolls[saveScroll.k] = Math.round(scrollY); store.set('scroll', scrolls); } };
+window.addEventListener('scroll', () => { const s = saveScroll; if (s) { clearTimeout(s.t); const y = Math.round(scrollY); s.t = setTimeout(() => { scrolls[s.k] = y; store.set('scroll', scrolls); }, 300); } }, {passive: true});
+window.addEventListener('pagehide', keepScroll);
 
 async function route() {
   const id = ++navId; closeSheet(); saveScroll = null;
@@ -113,7 +119,7 @@ async function route() {
       if (t === 'tu-vung') return await vocab(g, id);
       if (t === 'ngu-phap') return await grammar(g, id);
       if (t === 'bai-tap') return await exList(g, id);
-      if (t === 'bai-doc') return await docList(g);
+      if (t === 'bai-doc') return await docList(g, id);
     }
     if (p[0] === 'doc') return docView(p[1]);
     if (p[0] === 'doc-sua') return docEdit(p[1], p[2]);
@@ -128,10 +134,13 @@ function showTabs(g, cur) {
 }
 
 /* ---------- Tải phát âm + nét viết để dùng offline ---------- */
-let packing = false;
+let packing = false, packMsg = '';
 async function offlinePack() {
   if (packing || !('caches' in window)) return; packing = true;
-  const box = () => $('#off');
+  const box = () => $('#off'), msg = t => { packMsg = t; if (box()) box().innerHTML = t; };
+  // xin trình duyệt giữ lâu dài, không tự xóa gói tải về khi máy thiếu chỗ / lâu không mở
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let full = false;
   try {
     const list = await fetch('data/offline.json').then(r => r.json());
     const urls = [...list.a.map(w => '../audio/' + encodeURIComponent(w) + '.mp3'), ...list.s.map(c => '../data/strokes/' + encodeURIComponent(c) + '.json')]
@@ -139,17 +148,19 @@ async function offlinePack() {
     const c = await caches.open('onluot-data-v1');
     const have = new Set((await c.keys()).map(r => r.url)), todo = urls.filter(u => !have.has(u));
     let done = urls.length - todo.length, fail = 0, i = 0;
-    const show = () => { if (box()) box().innerHTML = `Đang tải về máy… ${Math.floor(done * 100 / urls.length)}% (${done}/${urls.length}). Giữ app mở cho tới khi xong.`; };
+    const show = () => msg(`Đang tải về máy… ${Math.floor(done * 100 / urls.length)}% (${done}/${urls.length}). Giữ app mở cho tới khi xong.`);
     show();
     await Promise.all(Array.from({length: 8}, async () => {
-      while (i < todo.length) { const u = todo[i++];
-        try { const r = await fetch(u); if (r.ok) await c.put(u, r); else fail++; } catch { fail++; }
+      while (i < todo.length && !full) { const u = todo[i++];
+        try { const r = await fetch(u); if (r.ok && !r.redirected && !/text\/html/i.test(r.headers.get('Content-Type') || '')) await c.put(u, r); else fail++; } catch (e) { fail++; if (e && e.name === 'QuotaExceededError') full = true; }
         done++; if (done % 25 === 0) show(); }
     }));
-    if (fail > todo.length / 2) throw 0;
+    if (full || fail > todo.length / 2) throw 0;
     const d = new Date(); store.set('offline', `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}${fail ? `, thiếu ${fail} tệp` : ''}`);
-    if (box()) box().innerHTML = `Xong! Phát âm và nét viết đã có trên máy${fail ? ` (thiếu ${fail} tệp, bấm Tải về máy lần nữa khi có mạng)` : ''}.`;
-  } catch { if (box()) box().innerHTML = 'Không tải được. Hãy kết nối mạng rồi thử lại. <button class="pill" id="offgo">Thử lại</button>'; if ($('#offgo')) $('#offgo').onclick = offlinePack; }
+    msg(`Xong! Phát âm và nét viết đã có trên máy${fail ? ` (thiếu ${fail} tệp, bấm Tải về máy lần nữa khi có mạng)` : ''}.`);
+  } catch { msg(full ? 'Máy hết chỗ lưu, chưa tải xong. Xóa bớt ảnh/ứng dụng rồi bấm Thử lại (phần đã tải vẫn giữ). <button class="pill" id="offgo">Thử lại</button>'
+    : 'Không tải được. Hãy kết nối mạng rồi thử lại. <button class="pill" id="offgo">Thử lại</button>'); }
+  if ($('#offgo')) $('#offgo').onclick = offlinePack;
   packing = false;
 }
 
@@ -167,15 +178,17 @@ function home() {
     <div class="sec">HSK 2025</div>${GROUPS.filter(g => g.kind === 'hsk').map(card).join('')}
     <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 1 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>
     <div class="sec">Dùng khi không có mạng</div>
-    <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
+    <div class="note" id="off">${packing ? packMsg : store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
     <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (8/12/2026)</p>`;
-  $('#offgo').onclick = offlinePack;
+  if ($('#offgo')) $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const j = JSON.parse(await f.text()); if (j.type !== 'onluot-baikhoa' || !j.books) throw 0;
-      store.set('khoa', j.books); const n = Object.values(j.books).reduce((s, b) => s + b.filter(Boolean).length, 0);
+      const j = JSON.parse(await f.text()); if (j.type !== 'onluot-baikhoa' || !j.books || typeof j.books !== 'object') throw 0;
+      // kiểm tra hết rồi mới lưu: file sai không được làm hỏng tab Bài đọc
+      if (!Object.values(j.books).every(b => Array.isArray(b) && b.every(x => !x || typeof x === 'string'))) throw 0;
+      const n = Object.values(j.books).reduce((s, b) => s + b.filter(Boolean).length, 0); store.set('khoa', j.books);
       alert(`Đã nhập ${n} bài khóa. Xem trong tab Bài đọc của từng quyển.`); home();
     } catch { alert('File không đúng định dạng của Ôn Lướt.'); }
   };
@@ -254,6 +267,7 @@ function bindRows(root, getW) {
 
 /* ---------- Bảng chữ: nét viết, cấu tạo, bộ thủ, chuyện nhớ ---------- */
 const sheet = $('#sheet');
+let HW = null;   // {box, w}: bảng nét viết dùng chung
 function closeSheet() { sheet.hidden = true; $('.sheet-box', sheet).innerHTML = ''; }
 $('.sheet-bg', sheet).onclick = closeSheet;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
@@ -270,7 +284,7 @@ async function openChar(ch, w) {
         ${d.rad ? `<div class="muted">Bộ thủ: <span class="zh">${d.rad}</span> ${esc(partName(d.rad))}</div>` : ''}</div>
       <button class="close" aria-label="Đóng">×</button></div>
     ${w && [...w.h].length > 1 ? `<div class="chs">${[...w.h].filter(isHan).map(c => `<button class="zh${c === ch ? ' on' : ''}" data-c="${c}">${c}</button>`).join('')}</div>` : ''}
-    <div class="stroke"><div class="box" id="hw"></div><div class="btns"><button class="btn" id="hw-play">▶ Xem nét viết</button><button class="btn" id="hw-quiz">✎ Tự viết thử</button></div></div>
+    <div class="stroke"><div class="box" id="hw"></div><p class="muted" id="hw-err" hidden style="padding:10px;font-size:13px;width:150px"></p><div class="btns"><button class="btn" id="hw-play">▶ Xem nét viết</button><button class="btn" id="hw-quiz">✎ Tự viết thử</button></div></div>
     ${parts.length ? `<div class="h3">Cấu tạo</div><div class="parts">${parts.map(c => `<div class="part"><span class="zh">${c}</span>${esc(partName(c))}</div>`).join('')}</div>` : ''}
     ${typ ? `<div class="h3">Loại chữ</div><div>${typ}</div>` : ''}
     ${story ? `<div class="h3">Chuyện nhớ chữ</div><div class="story">${esc(story)}</div>` : ''}
@@ -279,13 +293,17 @@ async function openChar(ch, w) {
   box.querySelectorAll('.chs button').forEach(b => b.onclick = () => openChar(b.dataset.c, w));
   box.scrollTop = 0;
   if (!window.HanziWriter) return;
-  const hw = HanziWriter.create('hw', ch, {width: 150, height: 150, padding: 10, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250,
+  // Dùng lại một bảng nét viết cho mọi chữ: mỗi HanziWriter gắn sự kiện vào document mà không gỡ được,
+  // tạo mới mỗi lần mở bảng chữ sẽ giữ lại bảng cũ trong bộ nhớ.
+  if (HW) { $('#hw').replaceWith(HW.box); HW.box.hidden = false; HW.w.setCharacter(ch); }
+  else HW = {box: $('#hw'), w: HanziWriter.create('hw', ch, {width: 150, height: 150, padding: 10, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250,
     strokeColor: '#000', outlineColor: '#ddd', drawingColor: '#000', highlightColor: '#888',
-    charDataLoader: (c, done, err) => fetch('../data/strokes/' + encodeURIComponent(c) + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(done)
-      .catch(() => { $('#hw').innerHTML = '<p class="muted" style="padding:10px;font-size:13px">Chưa có dữ liệu nét cho chữ này.</p>'; err && err(); })});
-  hw.animateCharacter();
-  $('#hw-play').onclick = () => { hw.cancelQuiz && hw.cancelQuiz(); hw.showCharacter(); hw.animateCharacter(); };
-  $('#hw-quiz').onclick = () => { hw.quiz({showHintAfterMisses: 2}); };
+    onLoadCharDataError: () => { const e = $('#hw-err'); if (!e) return; HW.box.hidden = true; e.hidden = false;
+      e.textContent = navigator.onLine ? 'Chưa có dữ liệu nét cho chữ này.' : 'Chưa có nét viết của chữ này trên máy (cần mạng, hoặc bấm Tải về máy ở trang chủ).'; },
+    charDataLoader: (c, done, err) => fetch('../data/strokes/' + encodeURIComponent(c) + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(done).catch(err)})};
+  const hw = HW.w; hw.animateCharacter();
+  $('#hw-play').onclick = () => { if (HW.box.hidden) return; hw.cancelQuiz(); hw.showCharacter(); hw.animateCharacter(); };
+  $('#hw-quiz').onclick = () => { if (!HW.box.hidden) hw.quiz({showHintAfterMisses: 2}); };
 }
 
 /* ---------- Ngữ pháp ---------- */
@@ -417,7 +435,7 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
   if (busy) return; busy = true;
   loadPYC();
-  if (src) { try { src.stop(); } catch {} src = null; }
+  sayN++; if (src) { try { src.stop(); } catch {} src = null; }   // hủy cả âm thanh đang tải dở, không phát chen vào lúc nghe
   let best = null, live = true, started = false, heard = false, cap = 0, dog = 0, kept = '', top = '';
   const status = t => onStatus && onStatus(t);
   // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
@@ -670,8 +688,8 @@ async function exercise(g, li, id) {
 }
 
 /* ---------- Bài đọc (bài khóa) ---------- */
-async function docList(g) {
-  await lessons(g);
+async function docList(g, id) {
+  await lessons(g); if (id !== navId) return;
   const docs = store.get('docs', []).filter(d => d.g === g.id);
   const kh = g.kind === 'gt' ? (cache[g.id] || []).map((l, i) => khoa(g, i) ? `<a class="card" href="#/g/${g.id}/kh/${i}"><span class="txt"><b>${esc(l.t)}</b><small class="zh">${esc(khoa(g, i).replace(/\s+/g, ' ').slice(0, 30))}…</small></span><span class="go">›</span></a>` : '').join('') : '';
   view.innerHTML = `<p class="tip">Nơi gom các bài khóa để đọc lại. Bài đọc chỉ lưu trên máy của bạn.</p>${g.kind === 'gt' && !kh ? '<p class="note">Bài khóa của giáo trình chưa có trên máy này. Ở trang chủ, bấm <b>Nhập file bài khóa</b> và chọn file <b>bai-khoa-giao-trinh-han-ngu.json</b>.</p>' : ''}${kh}
@@ -696,7 +714,7 @@ function docEdit(gid, id) {
     <button class="btn k" id="sv">Lưu</button></div>`;
   $('#sv').onclick = () => {
     const t = $('#t').value.trim() || 'Bài đọc', x = $('#x').value.trim(); if (!x) return;
-    if (id === 'moi') { const nid = Date.now().toString(36); docs.push({id: nid, g: gid, t, x}); store.set('docs', docs); location.hash = '#/doc/' + nid; }
+    if (id === 'moi' || !docs.includes(d)) { const nid = Date.now().toString(36); docs.push({id: nid, g: gid, t, x}); store.set('docs', docs); location.hash = '#/doc/' + nid; }
     else { Object.assign(d, {t, x}); store.set('docs', docs); location.hash = '#/doc/' + id; }
   };
 }
@@ -714,11 +732,19 @@ async function khoaView(g, li, id) {
 /* ---------- Khởi động ---------- */
 route();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  // Lần đầu mở (chưa có bộ nhớ của Ôn Lướt) thì trang đang chạy đã là bản mới nhất: không cần tải lại.
+  let hadSW = /\/on-tap\/sw\.js$/.test((navigator.serviceWorker.controller || {}).scriptURL);
   navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => {
-    r.update();
+    r.update().catch(() => {});
     // iPhone không tải lại app khi mở lại từ nền: kiểm tra bản mới mỗi lần app hiện lên.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
   }).catch(() => {});
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
+  // Có bản mới: tải lại ngay nếu đang ở màn hình xem; đang làm bài tập, sửa bài đọc, xem bảng chữ hay đang nói
+  // thì chờ tới lần chuyển màn hình kế tiếp, để không mất chữ đang gõ / đang nói và tiến độ của bài.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!navigator.serviceWorker.controller || updReady) return;
+    if (!hadSW) { hadSW = true; return; }
+    updReady = true;
+    if (!busy && sheet.hidden && !/^#\/(g\/[^/]+\/ex\/|doc-sua\/)/.test(location.hash)) location.reload();
+  });
 }
