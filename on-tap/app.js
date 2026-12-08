@@ -7,17 +7,18 @@ const hanSpans = s => [...s].map(c => isHan(c) ? `<span data-c="${c}">${c}</span
 
 /* ---------- Lưu trữ trên máy ---------- */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('ol-' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem('ol-' + k));   // giá trị hỏng (null, sai kiểu) thì dùng mặc định
+    return v == null || d !== undefined && (typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('ol-' + k, JSON.stringify(v)); } catch { alert('Bộ nhớ trình duyệt đã đầy, không lưu được.'); } }
 };
 const miss = store.get('miss', {});           // số lần phải bấm "Hiển thị" cho mỗi từ
 const scrolls = store.get('scroll', {});
 const known = store.get('nho', {});          // từ đã bấm "Nhớ": không hiện lại trong danh sách
-let fs = store.get('fs', 30);
+let fs = store.get('fs', 30); if (![26, 30, 36, 42].includes(fs)) fs = 30;   // cỡ chữ hỏng thì về mặc định
 document.documentElement.style.setProperty('--fs', fs + 'px');
 
 /* ---------- Nhóm từ vựng ---------- */
-const GT_COUNT = [0, 352, 517, 398, 422, 633, 789], GT_LESSONS = [0, 15, 15, 10, 10, 13, 13];   // build.py điền số liệu
+const GT_COUNT = [0, 344, 517, 397, 421, 631, 785], GT_LESSONS = [0, 15, 15, 10, 10, 13, 13];   // build.py điền số liệu
 const khoa = (g, li) => (store.get('khoa', {})[g.id] || [])[li] || '';
 const GROUPS = [
   ...[1, 2, 3, 4, 5, 6].map(n => ({id: 'gt' + n, kind: 'gt', name: 'Giáo trình Hán ngữ · Quyển ' + n, short: 'Quyển ' + n, big: n, gram: [0, 1, 2, 3, 3, 4, 4][n],
@@ -92,20 +93,24 @@ function tts(text) {
 const view = $('#view'), tabs = $('#tabs');
 let navId = 0;
 function setTop(title, back) { $('#title').textContent = title; document.title = title === 'Ôn Lướt' ? 'Ôn Lướt – Từ vựng tiếng Trung' : title + ' – Ôn Lướt'; $('#back').hidden = !back; }
-$('#back').onclick = () => { const p = location.hash.replace(/^#\/?/, '').split('/'); location.hash = p[0] === 'g' && p.length > 2 && p[2] !== 'tu-vung' ? (p[2] === 'ex' ? `#/g/${p[1]}/bai-tap` : p[2] === 'kh' ? `#/g/${p[1]}/bai-doc` : `#/g/${p[1]}`) : p[0] === 'doc' && store.get('docs', []).find(d => d.id === p[1]) ? '#/g/' + store.get('docs', []).find(d => d.id === p[1]).g + '/bai-doc' : '#/'; };
+$('#back').onclick = () => {
+  const p = location.hash.replace(/^#\/?/, '').split('/'), d = p[0] === 'doc' && store.get('docs', []).find(d => d.id === p[1]);
+  location.hash = p[0] === 'g' && p.length > 2 && p[2] !== 'tu-vung' ? (p[2] === 'ex' || p[2] === 'ex-ok' ? `#/g/${p[1]}/bai-tap` : p[2] === 'kh' ? `#/g/${p[1]}/bai-doc` : `#/g/${p[1]}`)
+    : d ? '#/g/' + d.g + '/bai-doc' : p[0] === 'doc-sua' && group(p[1]) ? (p[2] === 'moi' ? `#/g/${p[1]}/bai-doc` : '#/doc/' + p[2]) : '#/'; };
 $('#size').onclick = () => { fs = {26: 30, 30: 36, 36: 42, 42: 26}[fs] || 30; store.set('fs', fs); document.documentElement.style.setProperty('--fs', fs + 'px'); };
 window.addEventListener('hashchange', route);
 let saveScroll = null;
-window.addEventListener('scroll', () => { if (saveScroll) { clearTimeout(saveScroll.t); saveScroll.t = setTimeout(() => { scrolls[saveScroll.k] = Math.round(scrollY); store.set('scroll', scrolls); }, 300); } }, {passive: true});
+// chốt khóa + vị trí ngay lúc cuộn: rời màn hình trong 300 ms vẫn lưu đúng chỗ, không lỗi
+window.addEventListener('scroll', () => { if (saveScroll) { const {k} = saveScroll, y = Math.round(scrollY); clearTimeout(saveScroll.t); saveScroll.t = setTimeout(() => { scrolls[k] = y; store.set('scroll', scrolls); }, 300); } }, {passive: true});
 
 async function route() {
   const id = ++navId; closeSheet(); saveScroll = null;
-  const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const p = location.hash.replace(/^#\/?/, '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } });
   tabs.hidden = true; view.innerHTML = '';
   ['onclick', 'onpointerdown', 'onpointermove', 'onpointerup', 'onpointercancel', 'onpointerleave', 'oncontextmenu'].forEach(k => view[k] = null);
   try {
     if (p[0] === 'g' && group(p[1])) {
-      const g = group(p[1]); const t = p[2] || 'tu-vung';
+      const g = group(p[1]); const t = ['ex', 'kh', 'ex-ok', 'ngu-phap', 'bai-tap', 'bai-doc'].includes(p[2]) ? p[2] : 'tu-vung';   // tab lạ: về Từ vựng
       if (t === 'ex') return await exercise(g, +p[3], id);
       if (t === 'kh') return await khoaView(g, +p[3], id);
       if (t === 'ex-ok') return await exOkList(g, id);
@@ -113,7 +118,7 @@ async function route() {
       if (t === 'tu-vung') return await vocab(g, id);
       if (t === 'ngu-phap') return await grammar(g, id);
       if (t === 'bai-tap') return await exList(g, id);
-      if (t === 'bai-doc') return await docList(g);
+      if (t === 'bai-doc') return await docList(g, id);
     }
     if (p[0] === 'doc') return docView(p[1]);
     if (p[0] === 'doc-sua') return docEdit(p[1], p[2]);
@@ -128,7 +133,7 @@ function showTabs(g, cur) {
 }
 
 /* ---------- Tải phát âm + nét viết để dùng offline ---------- */
-let packing = false;
+let packing = false, packMsg = '';   // packMsg: tiến độ đang tải, hiện lại khi quay về trang chủ
 async function offlinePack() {
   if (packing || !('caches' in window)) return; packing = true;
   const box = () => $('#off');
@@ -139,7 +144,7 @@ async function offlinePack() {
     const c = await caches.open('onluot-data-v1');
     const have = new Set((await c.keys()).map(r => r.url)), todo = urls.filter(u => !have.has(u));
     let done = urls.length - todo.length, fail = 0, i = 0;
-    const show = () => { if (box()) box().innerHTML = `Đang tải về máy… ${Math.floor(done * 100 / urls.length)}% (${done}/${urls.length}). Giữ app mở cho tới khi xong.`; };
+    const show = () => { packMsg = `Đang tải về máy… ${Math.floor(done * 100 / urls.length)}% (${done}/${urls.length}). Giữ app mở cho tới khi xong.`; if (box()) box().innerHTML = packMsg; };
     show();
     await Promise.all(Array.from({length: 8}, async () => {
       while (i < todo.length) { const u = todo[i++];
@@ -167,14 +172,15 @@ function home() {
     <div class="sec">HSK 2025</div>${GROUPS.filter(g => g.kind === 'hsk').map(card).join('')}
     <p class="note">Cách học: lướt danh sách, từ nào quên thì bấm <b>Hiển thị</b>. Giữ ngón tay trên một dòng 1 giây để xem câu ví dụ. Chạm vào từng chữ Hán để xem cách viết, bộ thủ và chuyện nhớ chữ.</p>
     <div class="sec">Dùng khi không có mạng</div>
-    <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
+    <div class="note" id="off">${packing ? packMsg : store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
     <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (8/12/2026)</p>`;
-  $('#offgo').onclick = offlinePack;
+  if ($('#offgo')) $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const j = JSON.parse(await f.text()); if (j.type !== 'onluot-baikhoa' || !j.books) throw 0;
+      const j = JSON.parse(await f.text());
+      if (j.type !== 'onluot-baikhoa' || !j.books || typeof j.books !== 'object' || !Object.values(j.books).every(b => Array.isArray(b) && b.every(x => !x || typeof x === 'string'))) throw 0;
       store.set('khoa', j.books); const n = Object.values(j.books).reduce((s, b) => s + b.filter(Boolean).length, 0);
       alert(`Đã nhập ${n} bài khóa. Xem trong tab Bài đọc của từng quyển.`); home();
     } catch { alert('File không đúng định dạng của Ôn Lướt.'); }
@@ -206,7 +212,7 @@ async function vocab(g, id) {
   $('#om').onclick = () => setMode('m'); $('#ok').onclick = () => setMode('k');
   bindRows(view, (li, wi) => ls[li].w[wi]);
   const k = g.id + (mode ? '-' + mode : '');
-  requestAnimationFrame(() => { scrollTo(0, scrolls[k] || 0); saveScroll = {k}; });
+  requestAnimationFrame(() => { if (id !== navId) return; scrollTo(0, scrolls[k] || 0); saveScroll = {k}; });
 }
 const ansHtml = w => `<div class="ans"><span class="py" data-say="${esc(w.h)}">${esc(w.p || '')}</span>${w.v ? `<span class="hv">${esc(w.v)}</span>` : ''}
   <div class="m">${esc(w.m || '')}</div></div>`;
@@ -217,8 +223,9 @@ function bindRows(root, getW) {
   let press = null, fired = false;
   const cancel = () => { if (press) { clearTimeout(press.t); press.bar.classList.remove('go'); press = null; } };
   root.onpointerdown = e => {
+    fired = false;   // máy không gửi click sau khi giữ lâu: chạm kế tiếp (kể cả nút Hiển thị/Nhớ) vẫn phải chạy
     const row = e.target.closest('.row'); if (!row || e.target.closest('.show, .nho') || e.button > 0) return;
-    cancel(); fired = false;
+    cancel();
     const bar = $('.hold', row); bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go');
     press = {row, bar, x: e.clientX, y: e.clientY, t: setTimeout(() => {
       fired = true; bar.classList.remove('go'); press = null;
@@ -258,7 +265,7 @@ function closeSheet() { sheet.hidden = true; $('.sheet-box', sheet).innerHTML = 
 $('.sheet-bg', sheet).onclick = closeSheet;
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 async function openChar(ch, w) {
-  await charData();
+  const id = navId; await charData(); if (id !== navId) return;   // đã sang màn hình khác trong lúc tải
   const box = $('.sheet-box', sheet); sheet.hidden = false;
   const d = CH.c[ch] || {}, parts = [...(d.dec || '')].filter(c => !/[⿰-⿻？]/.test(c) && c !== ch);
   const typ = {t: 'Tượng hình (vẽ hình sự vật)', y: 'Hội ý (ghép nghĩa)', h: 'Hình thanh (một phần chỉ nghĩa, một phần chỉ âm)'}[d.typ] || '';
@@ -279,10 +286,10 @@ async function openChar(ch, w) {
   box.querySelectorAll('.chs button').forEach(b => b.onclick = () => openChar(b.dataset.c, w));
   box.scrollTop = 0;
   if (!window.HanziWriter) return;
-  const hw = HanziWriter.create('hw', ch, {width: 150, height: 150, padding: 10, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250,
+  const el = $('#hw'), noData = () => { el.innerHTML = '<p class="muted" style="padding:10px;font-size:13px">Chưa có dữ liệu nét cho chữ này.</p>'; };
+  const hw = HanziWriter.create(el, ch, {onLoadCharDataError: noData, width: 150, height: 150, padding: 10, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250,
     strokeColor: '#000', outlineColor: '#ddd', drawingColor: '#000', highlightColor: '#888',
-    charDataLoader: (c, done, err) => fetch('../data/strokes/' + encodeURIComponent(c) + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(done)
-      .catch(() => { $('#hw').innerHTML = '<p class="muted" style="padding:10px;font-size:13px">Chưa có dữ liệu nét cho chữ này.</p>'; err && err(); })});
+    charDataLoader: (c, done, err) => fetch('../data/strokes/' + encodeURIComponent(c) + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(done).catch(err)});
   hw.animateCharacter();
   $('#hw-play').onclick = () => { hw.cancelQuiz && hw.cancelQuiz(); hw.showCharacter(); hw.animateCharacter(); };
   $('#hw-quiz').onclick = () => { hw.quiz({showHintAfterMisses: 2}); };
@@ -670,8 +677,8 @@ async function exercise(g, li, id) {
 }
 
 /* ---------- Bài đọc (bài khóa) ---------- */
-async function docList(g) {
-  await lessons(g);
+async function docList(g, id) {
+  await lessons(g); if (id !== navId) return;
   const docs = store.get('docs', []).filter(d => d.g === g.id);
   const kh = g.kind === 'gt' ? (cache[g.id] || []).map((l, i) => khoa(g, i) ? `<a class="card" href="#/g/${g.id}/kh/${i}"><span class="txt"><b>${esc(l.t)}</b><small class="zh">${esc(khoa(g, i).replace(/\s+/g, ' ').slice(0, 30))}…</small></span><span class="go">›</span></a>` : '').join('') : '';
   view.innerHTML = `<p class="tip">Nơi gom các bài khóa để đọc lại. Bài đọc chỉ lưu trên máy của bạn.</p>${g.kind === 'gt' && !kh ? '<p class="note">Bài khóa của giáo trình chưa có trên máy này. Ở trang chủ, bấm <b>Nhập file bài khóa</b> và chọn file <b>bai-khoa-giao-trinh-han-ngu.json</b>.</p>' : ''}${kh}
@@ -690,6 +697,7 @@ function docView(id) {
 function docEdit(gid, id) {
   const g = group(gid); if (!g) { location.hash = '#/'; return; }
   const docs = store.get('docs', []), d = docs.find(x => x.id === id) || {t: '', x: ''};
+  if (id !== 'moi' && !docs.includes(d)) { location.hash = '#/g/' + gid + '/bai-doc'; return; }   // bài đã xóa: không cho sửa (sẽ mất chữ)
   setTop(id === 'moi' ? 'Thêm bài đọc' : 'Sửa bài đọc', true);
   view.innerHTML = `<div class="form"><label>Tên bài<input class="inp" id="t" value="${esc(d.t)}" placeholder="Bài 5 · 这是王老师"></label>
     <label>Nội dung (chữ Hán)<textarea id="x" class="zh" placeholder="Dán hoặc gõ bài khóa vào đây">${esc(d.x)}</textarea></label>
@@ -702,11 +710,12 @@ function docEdit(gid, id) {
 }
 
 async function khoaView(g, li, id) {
-  const l = (await lessons(g))[li]; if (id !== navId) return; const k = khoa(g, li); if (!l || !k) { location.hash = '#/g/' + g.id + '/bai-doc'; return; }
+  const ls = await lessons(g), l = ls[li]; if (id !== navId) return; const k = khoa(g, li); if (!l || !k) { location.hash = '#/g/' + g.id + '/bai-doc'; return; }
   setTop(l.t, true);
+  const prev = [...ls.keys()].reverse().find(i => i < li && khoa(g, i)), next = [...ls.keys()].find(i => i > li && khoa(g, i));   // bỏ qua bài chưa có chữ
   view.innerHTML = `<div class="doc"><div class="zh">${hanSpans(k)}</div></div>
-    <div class="bar">${li > 0 ? `<a class="pill" href="#/g/${g.id}/kh/${li - 1}">‹ Bài trước</a>` : ''}<button class="pill" id="rd">🔊 Nghe</button>
-    ${(await lessons(g))[li + 1] ? `<a class="pill" href="#/g/${g.id}/kh/${li + 1}">Bài sau ›</a>` : ''}</div>`;
+    <div class="bar">${prev !== undefined ? `<a class="pill" href="#/g/${g.id}/kh/${prev}">‹ Bài trước</a>` : ''}<button class="pill" id="rd">🔊 Nghe</button>
+    ${next !== undefined ? `<a class="pill" href="#/g/${g.id}/kh/${next}">Bài sau ›</a>` : ''}</div>`;
   view.onclick = e => { const c = e.target.closest('span[data-c]'); if (c) openChar(c.dataset.c, null); };
   $('#rd').onclick = () => tts(k);
 }
