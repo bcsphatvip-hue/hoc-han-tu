@@ -31,6 +31,7 @@ main { max-width: 720px; margin: 0 auto; }
 .bar { display: flex; gap: 8px; padding: 10px 12px; flex-wrap: wrap; }
 .pill { padding: 9px 12px; border: 1px solid #000; border-radius: 999px; font-size: 14px; }   /* cao ≥ 40px cho dễ bấm */
 .pill.on { background: #000; color: #fff; }
+a.pill { text-decoration: none; }   /* nút dạng liên kết (Sửa, Đã đúng, + Thêm bài đọc) không gạch chân */
 .lesson { position: sticky; top: 97px; z-index: 3; padding: 8px 16px; background: #f6f6f6; font-size: 14px; font-weight: 600; border-bottom: 1px solid var(--line); }
 .row { position: relative; border-bottom: 1px solid var(--line); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
 .row .main { display: flex; align-items: center; min-height: 64px; padding: 6px 8px 6px 16px; }

@@ -235,7 +235,7 @@ async function vocab(g, id) {
   const total = cnt(w => !known[w.h]), nMiss = cnt(w => miss[w.h] && !known[w.h]), nKnown = cnt(w => known[w.h]);
   view.innerHTML = `
     <div class="bar"><button class="pill${showAll ? ' on' : ''}" id="all">Hiện hết đáp án</button>
-      <button class="pill${mode === 'm' ? ' on' : ''}" id="om">Từ hay quên (${nMiss})</button>
+      <button class="pill${mode === 'm' ? ' on' : ''}" id="om">Từ hay quên (<span id="nm">${nMiss}</span>)</button>
       <button class="pill${mode === 'k' ? ' on' : ''}" id="ok">Đã nhớ (<span id="nk">${nKnown}</span>)</button></div>
     <div class="tip">${mode === 'k' ? `${nKnown} từ đã nhớ · Bấm <b>Học lại</b> để đưa từ về danh sách học` : `${total} từ · Bấm <b>Hiển thị</b> khi quên · Bấm <b>Nhớ</b> để ẩn từ đã thuộc · Giữ 1 giây để xem ví dụ · Chạm chữ Hán để xem cấu tạo`}</div>
     ${ls.map((l, li) => { const r = rows(l, li); return r ? `<div class="lesson">${esc(l.t)}</div>${r}<a class="endl" href="#/g/${g.id}/ex/${li}">Làm bài tập ${esc(l.t.split(' · ')[0])} (dịch Việt → Trung) ›</a>` : ''; }).join('')
@@ -243,7 +243,7 @@ async function vocab(g, id) {
   $('#all').onclick = () => { showAll = !showAll; route(); };
   const setMode = m => { mode = mode === m ? '' : m; if (mode) scrolls[g.id + '-' + mode] = 0; route(); };
   $('#om').onclick = () => setMode('m'); $('#ok').onclick = () => setMode('k');
-  bindRows(view, (li, wi) => ls[li].w[wi]);
+  bindRows(view, (li, wi) => ls[li].w[wi], () => { const nm = $('#nm'); if (nm) nm.textContent = cnt(w => miss[w.h] && !known[w.h]); });   // số từ hay quên cập nhật ngay
   const k = g.id + (mode ? '-' + mode : '');
   requestAnimationFrame(() => { if (id !== navId) return; scrollTo(0, scrolls[k] || 0); saveScroll = {k}; });
 }
@@ -252,7 +252,7 @@ const ansHtml = w => `<div class="ans"><span class="py" data-say="${esc(w.h)}">$
 const exHtml = w => w.e ? `<div class="ex"><div class="z zh">${hanSpans(w.e[0])}</div><div class="p" data-say="${esc(w.e[0])}">${esc(w.e[1])}</div><div class="v">${esc(w.e[2])}</div></div>`
   : `<div class="ex"><div class="v">Chưa có câu ví dụ cho từ này.</div></div>`;
 
-function bindRows(root, getW) {
+function bindRows(root, getW, changed = () => {}) {
   let press = null, fired = false;
   const cancel = () => { if (press) { clearTimeout(press.t); press.bar.classList.remove('go'); press = null; } };
   root.onpointerdown = e => {
@@ -280,14 +280,14 @@ function bindRows(root, getW) {
       if (known[w.h]) delete known[w.h]; else known[w.h] = Date.now();
       store.set('nho', known); row.remove();
       const nk = $('#nk'); if (nk) nk.textContent = +nk.textContent + (mode === 'k' ? -1 : 1);
-      return;
+      return changed();
     }
     if (e.target.closest('.show')) {
       const a = $('.ans', row);
       if (a) { a.remove(); row.classList.remove('open'); return; }
       $('.main', row).insertAdjacentHTML('afterend', ansHtml(w)); row.classList.add('open');
       if (!seen.has(w.h)) { seen.add(w.h); miss[w.h] = (miss[w.h] || 0) + 1; store.set('miss', miss);
-        if (!$('.miss', row)) row.insertAdjacentHTML('afterbegin', '<i class="miss"></i>'); }
+        if (!$('.miss', row)) row.insertAdjacentHTML('afterbegin', '<i class="miss"></i>'); changed(); }
     }
   };
 }
