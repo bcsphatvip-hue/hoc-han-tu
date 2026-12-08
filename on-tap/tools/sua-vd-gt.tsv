@@ -1,0 +1,685 @@
+# Câu ví dụ giáo trình (sau sua-tu-gt.tsv). Ô trống = giữ nguyên / lấy từ chỗ khác có cùng câu.
+# từ	câu (X = bỏ ví dụ)	pinyin	nghĩa tiếng Việt     — đổi câu ví dụ của từ (câu cũ không chứa từ, hoặc chỉ chứa từ trong một từ khác)
+# @câu	pinyin	nghĩa tiếng Việt                      — sửa pinyin / bản dịch của câu ở mọi chỗ
+@你好，王老师。	Nǐ hǎo, Wáng lǎoshī.	
+@这是五十，找您三十四块。	Zhè shì wǔshí, zhǎo nín sānshísì kuài.	
+@他住十八楼一门，房间号是601。	Tā zhù shíbā lóu yī mén, fángjiān hào shì 601.	
+@还爱吃烤白薯、糖葫芦什么的。	Hái ài chī kǎo báishǔ, tánghúlu shénme de.	
+@这是马校长。	Zhè shì Mǎ xiàozhǎng.	
+@你学英语吗？	Nǐ xué Yīngyǔ ma?	
+@玛丽，我明天去上海。	Mǎlì, wǒ míngtiān qù Shànghǎi.	
+@一共十六块五（毛）。	Yígòng shíliù kuài wǔ (máo).	
+@我们学到二十九课了。	Wǒmen xué dào èrshíjiǔ kè le.	
+@星期六和星期日你做什么？	Xīngqīliù hé xīngqīrì nǐ zuò shénme?	
+@就是星期一、星期三、星期五。	Jiù shì xīngqīyī, xīngqīsān, xīngqīwǔ.	
+@我去天安门，你去不去？	Wǒ qù Tiān'ānmén, nǐ qù bu qù?	
+再见	老师，再见！	Lǎoshī, zàijiàn!	Em chào thầy ạ! (tạm biệt thầy)
+@对不起，您能不能再说一遍？	Duìbuqǐ, nín néng bu néng zài shuō yí biàn?	
+进	请进！	Qǐng jìn!	Mời vào!
+@坐车去吧。		Đi xe đi.
+@千万别客气，你就把老师家当做自己的家吧。	Qiānwàn bié kèqi, nǐ jiù bǎ lǎoshī jiā dàngzuò zìjǐ de jiā ba.	
+@我是韩国人。	Wǒ shì Hánguó rén.	
+@我是美国人。	Wǒ shì Měiguó rén.	
+@彭艺云是在英国留学的中国学生。	Péng Yìyún shì zài Yīngguó liúxué de Zhōngguó xuésheng.	
+@那是英文杂志。	Nà shì Yīngwén zázhì.	
+@麦克在宿舍吗？	Màikè zài sùshè ma?	
+@张东，你要去哪儿？	Zhāng Dōng, nǐ yào qù nǎr?	
+@我把那些日元都换成人民币了。	Wǒ bǎ nàxiē Rìyuán dōu huànchéng rénmínbì le.	
+@这是饺子，这是包子，那是面条。	Zhè shì jiǎozi, zhè shì bāozi, nà shì miàntiáo.	
+@玛丽给我一本英文杂志。	Mǎlì gěi wǒ yì běn Yīngwén zázhì.	
+@你给十六块吧。	Nǐ gěi shíliù kuài ba.	
+@二百美元。	Èrbǎi Měiyuán.	
+@不去，一会儿玛丽来找我。	Bú qù, yíhuìr Mǎlì lái zhǎo wǒ.	
+@我接过钱没有数，往口袋里一塞，拿起菜，骑上车就走了。	Wǒ jiēguò qián méiyǒu shǔ, wǎng kǒudai li yí sāi, ná qǐ cài, qí shàng chē jiù zǒu le.	
+@上午我们有四节课，十二点下课。	Shàngwǔ wǒmen yǒu sì jié kè, shí'èr diǎn xiàkè.	
+@大概有一百多个职员。	Dàgài yǒu yìbǎi duō gè zhíyuán.	
+@我先介绍一下儿，这位是王教授。	Wǒ xiān jièshào yíxiàr, zhè wèi shì Wáng jiàoshòu.	
+@欢迎您，王教授。	Huānyíng nín, Wáng jiàoshòu.	
+@阿姨，田芳回来了没有？	Āyí, Tián Fāng huílai le méiyǒu?	
+@罗兰买到那本书了。	Luólán mǎidào nà běn shū le.	
+@爱德华每天都很忙。	Àidéhuá měitiān dōu hěn máng.	
+@大夫，我是不是得了肠炎？	Dàifu, wǒ shì bu shì dé le chángyán?	
+@我是小林。	Wǒ shì Xiǎo Lín.	
+文学	我喜欢中国文学。	Wǒ xǐhuan Zhōngguó wénxué.	Tôi thích văn học Trung Quốc.
+@我认识李老师，她给我们上课。	Wǒ rènshi Lǐ lǎoshī, tā gěi wǒmen shàngkè.	
+黄	我喜欢黄色。	Wǒ xǐhuan huángsè.	Tôi thích màu vàng.
+@在加拿大时，我亲耳听过一位中国钢琴家演奏的《黄河》。	Zài Jiānádà shí, wǒ qīn'ěr tīngguo yí wèi Zhōngguó gāngqínjiā yǎnzòu de 《Huánghé》.	
+@麦克说，有一家商店，那里的衣服又好又便宜。	Màikè shuō, yǒu yì jiā shāngdiàn, nàli de yīfu yòu hǎo yòu piányi.	
+@他已经把书还给我了。	Tā yǐjīng bǎ shū huán gěi wǒ le.	
+@我也想买一本《汉英词典》。	Wǒ yě xiǎng mǎi yì běn 《Hàn-Yīng Cídiǎn》.	Tôi cũng muốn mua một cuốn "Từ điển Hán-Anh".
+@我很想听听，你这儿有光盘吗？	Wǒ hěn xiǎng tīngting, nǐ zhèr yǒu guāngpán ma?	
+@椅子刚涂上油漆，还没干呢！	Yǐzi gāng tú shang yóuqī, hái méi gān ne!	
+@马马虎虎。	Mǎmahūhū.	
+@汽车站旁边就是地铁站。	Qìchēzhàn pángbiān jiù shì dìtiězhàn.	Ngay cạnh bến xe là ga tàu điện ngầm.
+@美英，我看你累得都喘不上气来了，还爬得动吗？	Měiyīng, wǒ kàn nǐ lèi de dōu chuǎn bu shàng qì lái le, hái pá de dòng ma?	
+困	我很困，想睡觉。	Wǒ hěn kùn, xiǎng shuìjiào.	Tôi buồn ngủ quá, muốn đi ngủ.
+@要是喜欢灰色或者蓝色呢？	Yàoshi xǐhuan huīsè huòzhě lánsè ne?	
+@她忘带照相机了，又回宿舍去拿了，一会儿就回来。	Tā wàng dài zhàoxiàngjī le, yòu huí sùshè qù ná le, yíhuìr jiù huílai.	
+@忽然有人敲门，我开门一看，是赵霞。	Hūrán yǒu rén qiāo mén, wǒ kāi mén yí kàn, shì Zhào Xiá.	
+@你有没有全家的照片？	Nǐ yǒu méiyǒu quánjiā de zhàopiàn?	
+@你看，这是我们全家的照片。	Nǐ kàn, zhè shì wǒmen quánjiā de zhàopiàn.	
+@喜欢听世界名曲，还喜欢听民歌。	Xǐhuan tīng shìjiè míngqǔ, hái xǐhuan tīng míngē.	
+@有时候练一个钟头，有时候半个钟头。	Yǒushíhou liàn yí gè zhōngtóu, yǒushíhou bàn gè zhōngtóu.	
+@上网跟朋友聊天儿或者收发伊妹儿。	Shàngwǎng gēn péngyou liáotiānr huòzhě shōufā yīmèir.	
+查	你可以上网查一查。	Nǐ kěyǐ shàngwǎng chá yi chá.	Bạn có thể lên mạng tra thử.
+@你先去化验一下大便，然后我再给你检查检查。	Nǐ xiān qù huàyàn yíxià dàbiàn, ránhòu wǒ zài gěi nǐ jiǎncha jiǎncha.	
+@回家后我便忙着写教案，跟着录音机练口语。	Huí jiā hòu wǒ biàn mángzhe xiě jiào'àn, gēnzhe lùyīnjī liàn kǒuyǔ.	
+行	行，没问题。	Xíng, méi wèntí.	Được, không vấn đề gì.
+@听说体育老师下星期教太极拳，我们去报名吧。	Tīngshuō tǐyù lǎoshī xià xīngqī jiāo tàijíquán, wǒmen qù bàomíng ba.	
+教	听说体育老师下星期教太极拳，我们去报名吧。		
+@你常常给妈妈打电话？	Nǐ chángcháng gěi māma dǎ diànhuà?	
+@公共汽车上不去，我们只好打的。	Gōnggòng qìchē shàng bu qù, wǒmen zhǐhǎo dǎdī.	
+份	我买了一份报纸。	Wǒ mǎi le yí fèn bàozhǐ.	Tôi đã mua một tờ báo.
+@她所表露的那份少女特有的期待，让我深深地感动。	Tā suǒ biǎolù de nà fèn shàonǚ tèyǒu de qīdài, ràng wǒ shēnshēn de gǎndòng.	
+@我看《北京青年报》有一张照片，很像你。	Wǒ kàn 《Běijīng Qīngnián Bào》 yǒu yì zhāng zhàopiàn, hěn xiàng nǐ.	
+报	我每天看报。	Wǒ měitiān kàn bào.	Ngày nào tôi cũng đọc báo.
+@老师，我们想学太极拳，现在可以报名吗？	Lǎoshī, wǒmen xiǎng xué tàijíquán, xiànzài kěyǐ bàomíng ma?	
+@今天我们跟留学生代表队比赛了。	Jīntiān wǒmen gēn liúxuéshēng dàibiǎoduì bǐsài le.	
+@旅游团后天就回去了。	Lǚyóutuán hòutiān jiù huíqu le.	
+当	我想当翻译。	Wǒ xiǎng dāng fānyì.	Tôi muốn làm phiên dịch.
+@我只翻译对了一个句子。	Wǒ zhǐ fānyì duì le yí gè jùzi.	
+@这件有一点儿长。	Zhè jiàn yǒu yìdiǎnr cháng.	
+@你再试试这一件。	Nǐ zài shìshi zhè yí jiàn.	
+@你看看这件怎么样？	Nǐ kànkan zhè jiàn zěnmeyàng?	
+@我用用你的车好吗？	Wǒ yòngyong nǐ de chē hǎo ma?	
+@司机说，你刚才说的是去“首都机场”。	Sījī shuō, nǐ gāngcái shuō de shì qù “Shǒudū Jīchǎng”.	
+@我二十一岁。	Wǒ èrshíyī suì.	
+@我的生日是十月十八号，正好是星期六。	Wǒ de shēngrì shì shí yuè shíbā hào, zhènghǎo shì xīngqīliù.	
+@你打算怎么过？	Nǐ dǎsuàn zěnme guò?	
+@老师，我建议，咱们开一个新年联欢会怎么样？	Lǎoshī, wǒ jiànyì, zánmen kāi yí gè xīnnián liánhuānhuì zěnmeyàng?	
+@不过，中国最大的节日还是春节。	Búguò, Zhōngguó zuì dà de jiérì háishi Chūnjié.	
+@一般家庭是不过圣诞节的。	Yìbān jiātíng shì bú guò Shèngdàn Jié de.	
+十九	我今年十九岁。	Wǒ jīnnián shíjiǔ suì.	Năm nay tôi mười chín tuổi.
+@差十分八点去教室，八点上课。	Chà shí fēn bā diǎn qù jiàoshì, bā diǎn shàngkè.	
+@小男孩趴在地上大哭，我连忙下车把他扶起来。	Xiǎo nánhái pā zài dì shang dà kū, wǒ liánmáng xià chē bǎ tā fú qilai.	
+@山本，有什么好事啦？	Shānběn, yǒu shénme hǎoshì la?	
+@好，咱们走吧。		Được, chúng mình đi thôi.
+@麦克，你喜欢做什么？	Màikè, nǐ xǐhuan zuò shénme?	
+@我每天都很忙，但过得很愉快。	Wǒ měitiān dōu hěn máng, dàn guò de hěn yúkuài.	
+@田中业余时间常常做什么？	Tiánzhōng yèyú shíjiān chángcháng zuò shénme?	
+@现在我正跟一个老师学书法，还学画中国画儿。	Xiànzài wǒ zhèng gēn yí gè lǎoshī xué shūfǎ, hái xué huà Zhōngguóhuàr.	
+@你会打太极拳吗？	Nǐ huì dǎ tàijíquán ma?	
+@图书馆东边是一个足球场。	Túshūguǎn dōngbian shì yí gè zúqiúchǎng.	
+@中国人一听就知道你是老外。	Zhōngguórén yì tīng jiù zhīdào nǐ shì lǎowài.	
+@我帮你练汉语，希望你帮我练练英语。	Wǒ bāng nǐ liàn Hànyǔ, xīwàng nǐ bāng wǒ liànlian Yīngyǔ.	
+@图书馆东边是什么地方？	Túshūguǎn dōngbian shì shénme dìfang?	
+@在图书馆西边。	Zài túshūguǎn xībian.	
+@玛丽把自行车放在楼前边了。	Mǎlì bǎ zìxíngchē fàng zài lóu qiánbian le.	
+@老师，我不上去了，我到后边的五号车去可以吗？	Lǎoshī, wǒ bú shàngqu le, wǒ dào hòubian de wǔ hào chē qù kěyǐ ma?	
+@学校里边有邮局吗？	Xuéxiào lǐbian yǒu yóujú ma?	
+@西边是山，山下边有一条小河，河边是一个很大的公园。	Xībian shì shān, shān xiàbian yǒu yì tiáo xiǎo hé, hébiān shì yí gè hěn dà de gōngyuán.	
+近	学校离这儿很近。	Xuéxiào lí zhèr hěn jìn.	Trường học cách đây rất gần.
+@我家院子里有一棵葡萄树，几年来一直半死不活的。	Wǒ jiā yuànzi li yǒu yì kē pútaoshù, jǐ nián lái yìzhí bànsǐ-bùhuó de.	
+左	往左拐。	Wǎng zuǒ guǎi.	Rẽ trái.
+拐	往左拐。	Wǎng zuǒ guǎi.	Rẽ trái.
+@马路边、公园里都有散步的人。	Mǎlù biān, gōngyuán li dōu yǒu sànbù de rén.	
+座	前边有一座大楼。	Qiánbian yǒu yí zuò dà lóu.	Phía trước có một tòa nhà lớn.
+@玛丽，这儿还有座位，你过来吧。	Mǎlì, zhèr hái yǒu zuòwèi, nǐ guòlai ba.	
+@飞碟自转的时候，带出了两条明显的白色涡流。	Fēidié zìzhuàn de shíhou, dài chū le liǎng tiáo míngxiǎn de báisè wōliú.	
+高	他很高。	Tā hěn gāo.	Anh ấy rất cao.
+@楼下就有公共汽车站，坐车十分钟就到公司了。	Lóu xià jiù yǒu gōnggòng qìchēzhàn, zuò chē shí fēnzhōng jiù dào gōngsī le.	
+下	下星期我们去爬山。	Xià xīngqī wǒmen qù páshān.	Tuần sau chúng tôi đi leo núi.
+@我不懂“一三五”是什么意思。	Wǒ bù dǒng “yī sān wǔ” shì shénme yìsi.	
+@她今天有点儿不舒服，头疼，发烧，咳嗽，可能感冒了。	Tā jīntiān yǒudiǎnr bù shūfu, tóuténg, fāshāo, késou, kěnéng gǎnmào le.	
+@一次一个小时。	Yí cì yí gè xiǎoshí.	
+@玛丽，快点儿，就要开车了。	Mǎlì, kuài diǎnr, jiù yào kāichē le.	
+@我只会滑冰，不会滑雪。	Wǒ zhǐ huì huábīng, bú huì huáxuě.	
+@今天晚上礼堂有舞会，我们一起去跳跳舞吧。	Jīntiān wǎnshang lǐtáng yǒu wǔhuì, wǒmen yìqǐ qù tiàotiao wǔ ba.	
+@我的护照你找到了没有？	Wǒ de hùzhào nǐ zhǎodào le méiyǒu?	
+@是电视台的主持人。	Shì diànshìtái de zhǔchírén.	
+@她未婚夫不愿意让她工作了。	Tā wèihūnfū bú yuànyì ràng tā gōngzuò le.	
+@为什么把“福”字倒着贴在门上呢？	Wèi shénme bǎ “fú” zì dàozhe tiē zài mén shang ne?	
+@哪里，我发音发得不准，说得也不流利。	Nǎli, wǒ fāyīn fā de bù zhǔn, shuō de yě bù liúlì.	
+@为学太极拳，她每天都起得很早。	Wèi xué tàijíquán, tā měitiān dōu qǐ de hěn zǎo.	
+@可能没有你们年轻人那么喜欢。	Kěnéng méiyǒu nǐmen niánqīngrén nàme xǐhuan.	
+@麦克，你喜欢什么运动？	Màikè, nǐ xǐhuan shénme yùndòng?	
+比	我比他大两岁。	Wǒ bǐ tā dà liǎng suì.	Tôi hơn anh ấy hai tuổi.
+上	上个星期我去上海了。	Shàng ge xīngqī wǒ qù Shànghǎi le.	Tuần trước tôi đi Thượng Hải.
+@你是不是也想考托福？	Nǐ shì bu shì yě xiǎng kǎo Tuōfú?	
+得	刚才我看你跑得很快。		
+最	你最喜欢什么颜色？	Nǐ zuì xǐhuan shénme yánsè?	Bạn thích màu gì nhất?
+哭	玛丽哭了。	Mǎlì kū le.	Mary khóc rồi.
+@这时，我真是哭笑不得。	Zhè shí, wǒ zhēn shì kūxiào-bùdé.	
+@就吃了一些鱼和牛肉。	Jiù chī le yìxiē yú hé niúròu.	
+@一天三次，一次两片，饭后吃。	Yì tiān sān cì, yí cì liǎng piàn, fàn hòu chī.	
+@不是肠炎，只是消化不好。	Bú shì chángyán, zhǐshì xiāohuà bù hǎo.	
+@有，楼上18层有一套，客厅30多平（方）米。	Yǒu, lóu shang 18 céng yǒu yí tào, kètīng 30 duō píng(fāng)mǐ.	
+@咱们上去看看吧。	Zánmen shàngqu kànkan ba.	
+@我还是想要上下午都有阳光的。	Wǒ háishi xiǎng yào shàng-xiàwǔ dōu yǒu yángguāng de.	
+妻子	这是我妻子。	Zhè shì wǒ qīzi.	Đây là vợ tôi.
+@原来中国人把妻子有外遇叫做“戴绿帽子”。	Yuánlái Zhōngguórén bǎ qīzi yǒu wàiyù jiàozuò “dài lǜ màozi”.	
+@请说一说你自己离家时的情况。	Qǐng shuō yi shuō nǐ zìjǐ lí jiā shí de qíngkuàng.	
+@现在我每星期有两个下午去体育馆学打太极拳。	Xiànzài wǒ měi xīngqī yǒu liǎng gè xiàwǔ qù tǐyùguǎn xué dǎ tàijíquán.	
+@我们看到九点才看完。	Wǒmen kàndào jiǔ diǎn cái kàn wán.	
+@大学四年，我的英语成绩一直很好。	Dàxué sì nián, wǒ de Yīngyǔ chéngjì yìzhí hěn hǎo.	
+@我们现在学的词大概有一千多个。	Wǒmen xiànzài xué de cí dàgài yǒu yìqiān duō gè.	
+词	这个词是什么意思？	Zhège cí shì shénme yìsi?	Từ này nghĩa là gì?
+@这是个“我”字，你写成“找”字了。	Zhè shì ge “wǒ” zì, nǐ xiěchéng “zhǎo” zì le.	
+答	他答对了。	Tā dá duì le.	Anh ấy trả lời đúng rồi.
+@请同学们合上书，现在听写。	Qǐng tóngxuémen héshang shū, xiànzài tīngxiě.	
+@把卡子扳一下儿就打开了。	Bǎ qiǎzi bān yíxiàr jiù dǎkāi le.	Bẻ cái kẹp một cái là mở ra.
+@一刹那间，昨天背得很熟的教案一下子全忘了。	Yíchànà jiān, zuótiān bèi de hěn shú de jiào'àn yíxiàzi quán wàng le.	
+@你最好再去医院看看。	Nǐ zuìhǎo zài qù yīyuàn kànkan.	
+@您的话我没听懂，请您说一遍，好吗？	Nín de huà wǒ méi tīngdǒng, qǐng nín shuō yí biàn, hǎo ma?	
+@过春节的时候，差不多家家都贴“福”字。	Guò Chūnjié de shíhou, chàbuduō jiājiā dōu tiē “fú” zì.	
+@中午我从来不睡午觉。	Zhōngwǔ wǒ cónglái bú shuì wǔjiào.	
+@要记住开车的时间。	Yào jìzhù kāichē de shíjiān.	
+@为了感谢他，我给了他一百块钱。	Wèile gǎnxiè tā, wǒ gěi le tā yìbǎi kuài qián.	
+@朋友越多越好，“在家靠父母，出门靠朋友”嘛。	Péngyou yuè duō yuè hǎo, “zài jiā kào fùmǔ, chūmén kào péngyou” ma.	
+@原来是玛丽，可是玛丽的腿受伤了，参加不了了。	Yuánlái shì Mǎlì, kěshì Mǎlì de tuǐ shòushāng le, cānjiā bu liǎo le.	
+@练气功对身体很有好处。	Liàn qìgōng duì shēntǐ hěn yǒu hǎochù.	
+@他也觉得挺不好意思的。	Tā yě juéde tǐng bù hǎoyìsi de.	
+@练气功必须坚持天天练，三天打鱼两天晒网不行。	Liàn qìgōng bìxū jiānchí tiāntiān liàn, sān tiān dǎ yú liǎng tiān shài wǎng bù xíng.	
+@上海人家里没有暖气？	Shànghǎirén jiāli méiyǒu nuǎnqì?	
+@请说说你幸福的感觉。	Qǐng shuōshuo nǐ xìngfú de gǎnjué.	
+@爱德华，你说你是个音乐迷，你听过中国音乐吗？	Àidéhuá, nǐ shuō nǐ shì ge yīnyuèmí, nǐ tīngguo Zhōngguó yīnyuè ma?	
+光	他把钱都花光了。	Tā bǎ qián dōu huā guāng le.	Anh ấy tiêu hết sạch tiền rồi.
+@罗兰，你们国家的时间跟北京不一样吧？	Luólán, nǐmen guójiā de shíjiān gēn Běijīng bù yíyàng ba?	
+@现在北京是上午八点多，我们那儿才夜里一点多。	Xiànzài Běijīng shì shàngwǔ bā diǎn duō, wǒmen nàr cái yèli yì diǎn duō.	
+@要是下雨的话，就去不了了。	Yàoshi xià yǔ dehuà, jiù qù bu liǎo le.	
+@听写我没考好，有的汉字不会写。	Tīngxiě wǒ méi kǎo hǎo, yǒude Hànzì bú huì xiě.	
+@有一天，我在书店买到了一本画册，是介绍中国历史的。	Yǒu yì tiān, wǒ zài shūdiàn mǎidào le yì běn huàcè, shì jièshào Zhōngguó lìshǐ de.	
+@我真想到你们家乡去学学滑雪。	Wǒ zhēn xiǎng dào nǐmen jiāxiāng qù xuéxue huáxuě.	
+@我们家乡有山有水，是有名的风景区。	Wǒmen jiāxiāng yǒu shān yǒu shuǐ, shì yǒumíng de fēngjǐngqū.	
+@尤其是古代汉语，听得我头昏脑胀。	Yóuqí shì gǔdài Hànyǔ, tīng de wǒ tóuhūn-nǎozhàng.	
+@很多人家都靠经营旅馆、饭店发了财。	Hěn duō rénjiā dōu kào jīngyíng lǚguǎn, fàndiàn fā le cái.	
+@你看，树叶都红了！	Nǐ kàn, shùyè dōu hóng le!	
+@等一下，我去捡几片红叶。	Děng yíxià, wǒ qù jiǎn jǐ piàn hóngyè.	
+@我看着地图，心里真有点儿着急。	Wǒ kànzhe dìtú, xīnli zhēn yǒudiǎnr zháojí.	
+@着什么急，还早着呢。	Zháo shénme jí, hái zǎo zhene.	
+@你的表是不是坏了？	Nǐ de biǎo shì bu shì huài le?	
+@不过，跟他父亲不一样的是，他爱听独奏，不喜欢听合奏。	Búguò, gēn tā fùqīn bù yíyàng de shì, tā ài tīng dúzòu, bù xǐhuan tīng hézòu.	
+@她在信上高兴地说，我姐姐下个月就要结婚了。	Tā zài xìn shang gāoxìng de shuō, wǒ jiějie xià ge yuè jiù yào jiéhūn le.	
+@由于疑心作怪，我感到同事们不再像以往那样热情了。	Yóuyú yíxīn zuòguài, wǒ gǎndào tóngshìmen búzài xiàng yǐwǎng nàyàng rèqíng le.	
+@你不是到台湾开汉语教学研讨会去了吗？	Nǐ bú shì dào Táiwān kāi Hànyǔ jiàoxué yántǎohuì qù le ma?	
+@我回来的时候，经过香港，到小赵家去看了看。	Wǒ huílai de shíhou, jīngguò Xiānggǎng, dào Xiǎo Zhào jiā qù kàn le kàn.	
+@我过去取吧。	Wǒ guòqu qǔ ba.	
+@为了抚养儿子，她每天都辛辛苦苦地工作着。	Wèile fǔyǎng érzi, tā měitiān dōu xīnxīnkǔkǔ de gōngzuòzhe.	
+@还麻烦你跑一趟。	Hái máfan nǐ pǎo yí tàng.	
+@小伙子一听，马上站起来了。	Xiǎohuǒzi yì tīng, mǎshàng zhàn qilai le.	
+@赵霞跟我恋爱的消息才慢慢公开。	Zhào Xiá gēn wǒ liàn'ài de xiāoxi cái mànmàn gōngkāi.	
+@那天，我骑车去展览馆。	Nà tiān, wǒ qí chē qù zhǎnlǎnguǎn.	
+@玛丽怎么还没上来呢？	Mǎlì zěnme hái méi shànglai ne?	
+@小赵好吗？	Xiǎo Zhào hǎo ma?	
+@你去过的地方真不少。	Nǐ qùguo de dìfang zhēn bù shǎo.	
+@听说你妈妈住院了，你要不要回家去看看？	Tīngshuō nǐ māma zhùyuàn le, nǐ yào bu yào huí jiā qù kànkan?	
+@我喝的是中成药，甜甜的，一点儿也不苦。	Wǒ hē de shì zhōngchéngyào, tiántián de, yìdiǎnr yě bù kǔ.	
+@中医看病不化验，只用手摸一摸脉就给你开药方。	Zhōngyī kànbìng bú huàyàn, zhǐ yòng shǒu mō yi mō mài jiù gěi nǐ kāi yàofāng.	
+@好借好还，再借不难嘛。	Hǎo jiè hǎo huán, zài jiè bù nán ma.	
+@最喜欢吃的是北京烤鸭。	Zuì xǐhuan chī de shì Běijīng kǎoyā.	
+@好极了，真想再听一遍。	Hǎo jí le, zhēn xiǎng zài tīng yí biàn.	
+@听过小提琴协奏曲《梁祝》吗？	Tīngguo xiǎotíqín xiézòuqǔ 《Liáng Zhù》 ma?	Bạn đã nghe bản concerto violin "Lương Chúc" chưa?
+@我觉得京剧唱得特别好听，武打动作也很精彩。	Wǒ juéde jīngjù chàng de tèbié hǎotīng, wǔdǎ dòngzuò yě hěn jīngcǎi.	
+@听说哈尔滨的冰灯冰雕很好看，我想去看看。	Tīngshuō Hā'ěrbīn de bīngdēng bīngdiāo hěn hǎokàn, wǒ xiǎng qù kànkan.	
+@他先去西安，再去重庆，然后游览长江三峡，最后去香港。	Tā xiān qù Xī'ān, zài qù Chóngqìng, ránhòu yóulǎn Chángjiāng Sānxiá, zuìhòu qù Xiānggǎng.	
+@来中国以后，我只去过颐和园、故宫和长城。	Lái Zhōngguó yǐhòu, wǒ zhǐ qùguo Yíhéyuán, Gùgōng hé Chángchéng.	
+@我们互相帮助好不好？	Wǒmen hùxiāng bāngzhù hǎo bu hǎo?	
+@你还是说说中国人喜欢什么数字吧。	Nǐ háishi shuōshuo Zhōngguórén xǐhuan shénme shùzì ba.	
+@教授大声地说。	Jiàoshòu dàshēng de shuō.	
+@他们组织了一个旅游团，老板就让我陪他们来了。	Tāmen zǔzhī le yí gè lǚyóutuán, lǎobǎn jiù ràng wǒ péi tāmen lái le.	
+@在北京的日子里，我经常听到“回头再说”这句话。	Zài Běijīng de rìzi li, wǒ jīngcháng tīngdào “huítóu zài shuō” zhè jù huà.	
+@回来的路上，要过一条铁路。	Huílai de lùshang, yào guò yì tiáo tiělù.	
+@冬天最美的风光就是雪景了。	Dōngtiān zuì měi de fēngguāng jiù shì xuějǐng le.	
+@今天下午是自由活动时间，所以来看看老师。	Jīntiān xiàwǔ shì zìyóu huódòng shíjiān, suǒyǐ lái kànkan lǎoshī.	
+@丹尼丝，你是什么时候来的？	Dānnísī, nǐ shì shénme shíhou lái de?	
+@我们先在香港玩了三天，又去了深圳，是从深圳过来的。	Wǒmen xiān zài Xiānggǎng wán le sān tiān, yòu qù le Shēnzhèn, shì cóng Shēnzhèn guòlai de.	
+@我们家生活挺好的，以种地为主，兼搞一些副业。	Wǒmen jiā shēnghuó tǐng hǎo de, yǐ zhòngdì wéi zhǔ, jiān gǎo yìxiē fùyè.	
+@新疆与北京的时差大约是两个小时。	Xīnjiāng yǔ Běijīng de shíchā dàyuē shì liǎng gè xiǎoshí.	
+@放在我的手提包里了。	Fàng zài wǒ de shǒutíbāo li le.	
+@没有，我找了半天也没找着。	Méiyǒu, wǒ zhǎo le bàntiān yě méi zhǎozháo.	
+@昨天你办完签证放在什么地方了？	Zuótiān nǐ bànwán qiānzhèng fàng zài shénme dìfang le?	
+@我再好好儿找找。	Wǒ zài hǎohāor zhǎozhao.	
+@不是，在你的大衣口袋里找到的。	Bú shì, zài nǐ de dàyī kǒudai li zhǎodào de.	
+@是我昨天晚上放到口袋里的。	Shì wǒ zuótiān wǎnshang fàngdào kǒudai li de.	
+@我可是个球迷。	Wǒ kě shì ge qiúmí.	Tôi đúng là một fan bóng đá đấy.
+@有时候迷到了发狂的程度。	Yǒushíhou mí dào le fākuáng de chéngdù.	
+@为了开好这个联欢会，同学们都认真地做了准备。	Wèile kāi hǎo zhège liánhuānhuì, tóngxuémen dōu rènzhēn de zuò le zhǔnbèi.	
+@我看球迷一个个都有点儿不正常。	Wǒ kàn qiúmí yígègè dōu yǒudiǎnr bú zhèngcháng.	
+@欧锦赛（欧洲足球锦标赛）期间，我像生了病一样。	Ōujǐnsài (Ōuzhōu zúqiú jǐnbiāosài) qījiān, wǒ xiàng shēng le bìng yíyàng.	
+@下午突然接到通知，要我陪领导去外地检查工作。	Xiàwǔ tūrán jiēdào tōngzhī, yào wǒ péi lǐngdǎo qù wàidì jiǎnchá gōngzuò.	
+@头一天营业，我这儿还没止血的东西。	Tóu yì tiān yíngyè, wǒ zhèr hái méi zhǐxuè de dōngxi.	
+@能去亲眼看看世界杯赛，太棒了。	Néng qù qīnyǎn kànkan Shìjièbēi sài, tài bàng le.	
+准	哪里，我发音发得不准，说得也不流利。		
+@最后去成了吗？	Zuìhòu qùchéng le ma?	
+@这样，即使我闭上了双眼，心里也是无愧的。	Zhèyàng, jíshǐ wǒ bìshang le shuāngyǎn, xīnli yě shì wúkuì de.	
+@放大一倍怎么样？	Fàngdà yí bèi zěnmeyàng?	
+@放成十公分的就行了。	Fàngchéng shí gōngfēn de jiù xíng le.	
+@路上又碰上一起交通事故，我的车整整堵了二十分钟。	Lùshang yòu pèngshang yì qǐ jiāotōng shìgù, wǒ de chē zhěngzhěng dǔ le èrshí fēnzhōng.	
+起	路上又碰上一起交通事故，我的车整整堵了二十分钟。		
+@所以从下星期起，我决定把烟戒掉，不抽了。	Suǒyǐ cóng xià xīngqī qǐ, wǒ juédìng bǎ yān jièdiào, bù chōu le.	
+@一到下班时间路上堵车。	Yí dào xiàbān shíjiān lùshang dǔchē.	
+@小黄说，最好赶快发展地铁。	Xiǎo Huáng shuō, zuìhǎo gǎnkuài fāzhǎn dìtiě.	
+@图书城离我们学校比较远。	Túshūchéng lí wǒmen xuéxiào bǐjiào yuǎn.	
+@每个书店我都想进去看看。	Měi gè shūdiàn wǒ dōu xiǎng jìnqu kànkan.	
+@看到书店里有各种各样的书，我很兴奋。	Kàndào shūdiàn li yǒu gèzhǒng-gèyàng de shū, wǒ hěn xīngfèn.	
+@我把钥匙从车上拔下来了。	Wǒ bǎ yàoshi cóng chē shang bá xialai le.	
+@我挑了几本历史书，麦克选了一些中文小说。	Wǒ tiāo le jǐ běn lìshǐ shū, Màikè xuǎn le yìxiē Zhōngwén xiǎoshuō.	
+@于是我们又走进一家音像书店。	Yúshì wǒmen yòu zǒujìn yì jiā yīnxiàng shūdiàn.	
+这里	这里很安静。	Zhèlǐ hěn ānjìng.	Ở đây rất yên tĩnh.
+@这里边有点儿暗。	Zhè lǐbian yǒudiǎnr àn.	
+@他们已经把鲁迅的这篇小说拍成电影了。	Tāmen yǐjīng bǎ Lǔ Xùn de zhè piān xiǎoshuō pāichéng diànyǐng le.	
+@我从车上拿下小纸箱。	Wǒ cóng chē shang náxià xiǎo zhǐxiāng.	
+@我和麦克走进一个小饭馆去吃午饭。	Wǒ hé Màikè zǒujìn yí gè xiǎo fànguǎn qù chī wǔfàn.	
+@我们买的书和光盘正好都能放进去。	Wǒmen mǎi de shū hé guāngpán zhènghǎo dōu néng fàng jinqu.	
+@我住十层，没办法，只好爬上去。	Wǒ zhù shí céng, méi bànfǎ, zhǐhǎo pá shangqu.	
+@我手里提着一箱子书，一步一步地往上爬。	Wǒ shǒu li tízhe yì xiāngzi shū, yí bù yí bù de wǎng shàng pá.	
+@我把钥匙放在大衣口袋里了。	Wǒ bǎ yàoshi fàng zài dàyī kǒudai li le.	
+@一个亿万富翁，却对一块糖充满感情。	Yí gè yìwàn fùwēng, què duì yí kuài táng chōngmǎn gǎnqíng.	
+@啊，我想起来了，海伦！	A, wǒ xiǎng qilai le, Hǎilún!	
+@把这个插头往里一插就行了。	Bǎ zhège chātóu wǎng lǐ yì chā jiù xíng le.	
+@我和麦克买了《药》和《祝福》等，还买了不少新电影的光盘。	Wǒ hé Màikè mǎi le 《Yào》 hé 《Zhùfú》 děng, hái mǎi le bùshǎo xīn diànyǐng de guāngpán.	
+@会议厅的门开着呢，你们进去找吧。	Huìyìtīng de mén kāizhe ne, nǐmen jìnqu zhǎo ba.	
+@长得什么样？	Zhǎng de shénme yàng?	
+@新娘长得很漂亮，穿着一件红棉袄，头上还戴着红花。	Xīnniáng zhǎng de hěn piàoliang, chuānzhe yí jiàn hóng mián'ǎo, tóu shang hái dàizhe hóng huā.	
+@他们正等着我们呢。	Tāmen zhèng děngzhe wǒmen ne.	
+副	他戴着一副眼镜。	Tā dàizhe yí fù yǎnjìng.	Anh ấy đeo một cặp kính.
+@上身穿着一件红色的西服，下边穿着一条黑色的裙子。	Shàngshēn chuānzhe yí jiàn hóngsè de xīfú, xiàbian chuānzhe yì tiáo hēisè de qúnzi.	
+@一个月三千块。	Yí gè yuè sānqiān kuài.	
+@后边是不是还跟着两个小伙子，扛着摄像机？	Hòubian shì bu shì hái gēnzhe liǎng gè xiǎohuǒzi, kángzhe shèxiàngjī?	
+@听说中国人的婚礼很热闹。	Tīngshuō Zhōngguórén de hūnlǐ hěn rènao.	
+@是不是也把我看成重要的客人了？	Shì bu shì yě bǎ wǒ kànchéng zhòngyào de kèrén le?	
+倒	为什么把“福”字倒着贴在门上呢？		
+@孩子们不停地说着笑着，热热闹闹的，气氛非常好。	Háizimen bù tíng de shuōzhe xiàozhe, rèrènàonào de, qìfēn fēicháng hǎo.	
+@屋子里挂着大红灯笼，墙上贴着一个很大的红双喜字。	Wūzi li guàzhe dà hóng dēnglong, qiáng shang tiēzhe yí gè hěn dà de hóng shuāngxǐ zì.	
+@你看，那边正好开过来一辆空车，就坐这辆吧。	Nǐ kàn, nàbiān zhènghǎo kāi guolai yí liàng kōngchē, jiù zuò zhè liàng ba.	
+@你家住的是四合院吗？	Nǐ jiā zhù de shì sìhéyuàn ma?	
+@咱们把这棵树种在院子里吧。	Zánmen bǎ zhè kē shù zhòng zài yuànzi li ba.	
+@一看见那棵大枣树就看到我家了。	Yí kànjiàn nà kē dà zǎoshù jiù kàndào wǒ jiā le.	
+@今天请你们尝尝我家的红枣，可甜了。	Jīntiān qǐng nǐmen chángchang wǒ jiā de hóngzǎo, kě tián le.	
+@很多人都搬进楼房里去住了。	Hěn duō rén dōu bānjìn lóufáng li qù zhù le.	
+@今天，想请大家随便谈谈自己的感想和体会。	Jīntiān, xiǎng qǐng dàjiā suíbiàn tántan zìjǐ de gǎnxiǎng hé tǐhuì.	
+@这样，人们一看见就会说“福倒了”，听声音就是“福到了”。	Zhèyàng, rénmen yí kànjiàn jiù huì shuō “fú dào le”, tīng shēngyīn jiù shì “fú dào le”.	
+@年轻人越来越会打扮了。	Niánqīngrén yuè lái yuè huì dǎban le.	
+@我们最好借一个大教室，把它布置成会场。	Wǒmen zuìhǎo jiè yí ge dà jiàoshì, bǎ tā bùzhì chéng huìchǎng.	
+@我告诉你，你把我的地址记下来。	Wǒ gàosu nǐ, nǐ bǎ wǒ de dìzhǐ jì xialai.	
+@窗户还开着呢。	Chuānghu hái kāizhe ne.	
+@快拿纸把它擦擦。	Kuài ná zhǐ bǎ tā cāca.	
+@放桌子上吧。	Fàng zhuōzi shang ba.	
+@黑板上的字你看得清楚看不清楚？	Hēibǎn shang de zì nǐ kàn de qīngchu kàn bu qīngchu?	
+@吃了晚饭，我和作家大刘一起回到宾馆。	Chīle wǎnfàn, wǒ hé zuòjiā Dà Liú yìqǐ huídào bīnguǎn.	
+@哎，这幅画挂在什么地方比较好？	Āi, zhè fú huà guà zài shénme dìfang bǐjiào hǎo?	
+@对了，小林还没把水仙花送来吧？	Duì le, Xiǎo Lín hái méi bǎ shuǐxiānhuā sònglai ba?	
+@我把“福”字贴在门上吧。	Wǒ bǎ “fú” zì tiē zài mén shang ba.	
+@把你写的对联也贴上去吧。	Bǎ nǐ xiě de duìlián yě tiē shangqu ba.	
+@红色在中国被认为是吉祥和喜庆的颜色。	Hóngsè zài Zhōngguó bèi rènwéi shì jíxiáng hé xǐqìng de yánsè.	
+@哦，可不是嘛，写错了。	Ò, kěbushì ma, xiěcuò le.	
+@你仔细看看，认识不认识？	Nǐ zǐxì kànkan, rènshi bu rènshi?	
+@这不是幸福的“福”字吗？	Zhè bú shì xìngfú de “fú” zì ma?	
+@冰箱里有牛奶。	Bīngxiāng li yǒu niúnǎi.	
+@家里有电视机、洗衣机。	Jiāli yǒu diànshìjī, xǐyījī.	
+@这件棉袄是妈妈给我做的，不是买的。	Zhè jiàn mián'ǎo shì māma gěi wǒ zuò de, bú shì mǎi de.	
+@后来，西西要跟随家人到国外去了。	Hòulái, Xīxī yào gēnsuí jiārén dào guówài qù le.	
+@这是登机牌，请拿好。	Zhè shì dēngjīpái, qǐng náhǎo.	
+@我怕父母不同意，正办着出国手续呢。	Wǒ pà fùmǔ bù tóngyì, zhèng bànzhe chūguó shǒuxù ne.	
+@把手提包放进行李箱里去吧。	Bǎ shǒutíbāo fàngjìn xínglixiāng li qù ba.	Cho túi xách vào va li đi.
+@你口袋里装的是什么？	Nǐ kǒudai li zhuāng de shì shénme?	
+@啊，是几把钥匙和两个硬币。	À, shì jǐ bǎ yàoshi hé liǎng ge yìngbì.	
+@请把口袋里的东西都掏出来。	Qǐng bǎ kǒudai li de dōngxi dōu tāo chulai.	
+@在座位的扶手上。	Zài zuòwèi de fúshou shang.	
+@我还不会系安全带呢。	Wǒ hái bú huì jì ānquándài ne.	
+@你把杯子碰倒了，咖啡全洒了。	Nǐ bǎ bēizi pèngdǎo le, kāfēi quán sǎ le.	
+@她为什么流下了感激的泪水？	Tā wèi shénme liúxiàle gǎnjī de lèishuǐ?	
+@这时，我心里才觉得轻松了。	Zhè shí, wǒ xīnli cái juéde qīngsōng le.	
+@要是山上的树被你烧着，就更倒霉了。	Yàoshi shān shang de shù bèi nǐ shāozháo, jiù gèng dǎoméi le.	
+@伤着骨头了没有？	Shāngzháo gǔtou le méiyǒu?	
+@怎么倒霉的事都让你碰上了？	Zěnme dǎoméi de shì dōu ràng nǐ pèngshang le?	
+@所以，前几天我遇到一个算命的，就叫他给我算一下。	Suǒyǐ, qián jǐ tiān wǒ yùdào yí ge suànmìng de, jiù jiào tā gěi wǒ suàn yíxià.	
+@一块糖只是甜在嘴里，而他的善良却甜透了我的心。	Yí kuài táng zhǐshì tián zài zuǐ li, ér tā de shànliáng què tiántòule wǒ de xīn.	
+@这个剧场太小，坐不下。	Zhège jùchǎng tài xiǎo, zuò bu xià.	
+@你说可气不可气？	Nǐ shuō kěqì bu kěqì?	
+@离开演还有十多分钟，人差不多都坐满了。	Lí kāiyǎn hái yǒu shí duō fēnzhōng, rén chàbuduō dōu zuòmǎn le.	
+@如果你看过京剧，可能会对京剧的脸谱产生兴趣。	Rúguǒ nǐ kànguo jīngjù, kěnéng huì duì jīngjù de liǎnpǔ chǎnshēng xìngqù.	
+结	树上结了很多红枣。	Shù shang jiēle hěn duō hóngzǎo.	Trên cây ra rất nhiều táo đỏ.
+建	这里要建一个新公园。	Zhèlǐ yào jiàn yí ge xīn gōngyuán.	Ở đây sắp xây một công viên mới.
+离开	我明天就要离开北京了。	Wǒ míngtiān jiù yào líkāi Běijīng le.	Ngày mai tôi sẽ rời Bắc Kinh rồi.
+发	我给你发了一个短信。	Wǒ gěi nǐ fāle yí ge duǎnxìn.	Tôi đã gửi cho bạn một tin nhắn.
+拉	出租车把我拉到了机场。	Chūzūchē bǎ wǒ lādàole jīchǎng.	Taxi chở tôi đến sân bay.
+@这些脸谱就是用不同的颜色来表现不同的人物性格。	Zhèxiē liǎnpǔ jiù shì yòng bù tóng de yánsè lái biǎoxiàn bù tóng de rénwù xìnggé.	
+@我受中文老师的影响，他是一个京剧迷。	Wǒ shòu Zhōngwén lǎoshī de yǐngxiǎng, tā shì yí ge jīngjùmí.	
+@京剧是中国的传统，听说年轻人不太喜欢。	Jīngjù shì Zhōngguó de chuántǒng, tīngshuō niánqīngrén bú tài xǐhuan.	
+@我买了一张说明书。	Wǒ mǎile yì zhāng shuōmíngshū.	
+@所以我们就决定今天晚上去。	Suǒyǐ wǒmen jiù juédìng jīntiān wǎnshang qù.	
+@正是上下班时间，路上人多车也多。	Zhèng shì shàng-xiàbān shíjiān, lùshang rén duō chē yě duō.	
+@我担心买不到票，山本说，票好买，肯定买得到。	Wǒ dānxīn mǎi bu dào piào, Shānběn shuō, piào hǎo mǎi, kěndìng mǎi de dào.	
+@山本希望能买到前十排的。	Shānběn xīwàng néng mǎidào qián shí pái de.	
+@这个剧场不大，估计坐不下一千人。	Zhège jùchǎng bú dà, gūjì zuò bu xià yìqiān rén.	
+@只见天上横着一条巨大的光束。	Zhǐ jiàn tiānshang héngzhe yì tiáo jùdà de guāngshù.	
+@后边的内容我也看不懂。	Hòubian de nèiróng wǒ yě kàn bu dǒng.	
+@老人挑着水。	Lǎorén tiāozhe shuǐ.	
+@坐缆车上去还是爬上去？	Zuò lǎnchē shàngqu háishi pá shangqu?	
+@接着又一闪，不见了。	Jiēzhe yòu yì shǎn, bú jiàn le.	
+@麦克，别从那儿上，太危险了。	Màikè, bié cóng nàr shàng, tài wēixiǎn le.	
+@我和麦克说个相声。	Wǒ hé Màikè shuō ge xiàngsheng.	
+@可是总记不住台词，正背台词呢。	Kěshì zǒng jì bu zhù táicí, zhèng bèi táicí ne.	
+@山本，你们的小话剧呢？	Shānběn, nǐmen de xiǎo huàjù ne?	
+@有的音我发不准，我请田芳一句一句地给我纠正。	Yǒude yīn wǒ fā bu zhǔn, wǒ qǐng Tián Fāng yí jù yí jù de gěi wǒ jiūzhèng.	
+@我担心自己演不好。	Wǒ dānxīn zìjǐ yǎn bu hǎo.	
+@我相信这个世界存在着无数的可能性。	Wǒ xiāngxìn zhège shìjiè cúnzàizhe wúshù de kěnéngxìng.	
+@我准备了一首歌，不过，很长时间没唱了，恐怕唱不好。	Wǒ zhǔnbèile yì shǒu gē, búguò, hěn cháng shíjiān méi chàng le, kǒngpà chàng bu hǎo.	
+@后来，那个女班长成了我最得意的学生和最好的朋友。	Hòulái, nàge nǚ bānzhǎng chéngle wǒ zuì déyì de xuésheng hé zuì hǎo de péngyou.	
+@突然，飞碟朝我们这边儿直冲下来。	Tūrán, fēidié cháo wǒmen zhèbianr zhí chōng xialai.	
+@我是应国际广播电台的邀请来北京工作的。	Wǒ shì yìng guójì guǎngbō diàntái de yāoqǐng lái Běijīng gōngzuò de.	
+@我跟他们签了两年的合同。	Wǒ gēn tāmen qiānle liǎng nián de hétong.	
+@他在北京的一家中外合资公司工作。	Tā zài Běijīng de yì jiā zhōngwài hézī gōngsī gōngzuò.	
+@不知道您星期六下午有没有空儿？	Bù zhīdào nín xīngqīliù xiàwǔ yǒu méiyǒu kòngr?	
+@保罗，你们公司的业务是什么？	Bǎoluó, nǐmen gōngsī de yèwù shì shénme?	
+@公司成立不久，业务也刚开展起来。	Gōngsī chénglì bùjiǔ, yèwù yě gāng kāizhǎn qilai.	
+十分	京剧的脸谱十分有趣。	Jīngjù de liǎnpǔ shífēn yǒuqù.	Mặt nạ Kinh kịch rất thú vị.
+身	爬到山顶，我出了一身汗。	Pádào shāndǐng, wǒ chūle yì shēn hàn.	Leo lên đến đỉnh núi, tôi toát mồ hôi khắp người.
+@我工作比较忙，抽不出时间来。	Wǒ gōngzuò bǐjiào máng, chōu bu chū shíjiān lai.	
+@那我让保罗开车去接您。	Nà wǒ ràng Bǎoluó kāichē qù jiē nín.	
+@你们两位要点儿什么？	Nǐmen liǎng wèi yào diǎnr shénme?	
+@这儿的辣子鸡丁和糖醋鱼都不错。	Zhèr de làzi jīdīng hé tángcùyú dōu búcuò.	
+@时间过得真快，下周考完试就要放寒假了。	Shíjiān guò de zhēn kuài, xià zhōu kǎowán shì jiù yào fàng hánjià le.	
+@现在那儿白天已经零下二十多度了。	Xiànzài nàr báitiān yǐjīng língxià èrshí duō dù le.	
+@你又开玩笑。	Nǐ yòu kāi wánxiào.	
+@听说“桂林山水甲天下”，风景像画儿一样，美极了。	Tīngshuō “Guìlín shānshuǐ jiǎ tiānxià”, fēngjǐng xiàng huàr yíyàng, měi jí le.	
+@我对云南少数民族的风俗很感兴趣。	Wǒ duì Yúnnán shǎoshù mínzú de fēngsú hěn gǎn xìngqù.	
+@田芳说，苏州、杭州很美。	Tián Fāng shuō, Sūzhōu, Hángzhōu hěn měi.	
+@你去过桂林吗？	Nǐ qùguo Guìlín ma?	
+@街上到处都写着“有困难找警察”，你找过警察吗？	Jiē shang dàochù dōu xiězhe “yǒu kùnnan zhǎo jǐngchá”, nǐ zhǎoguo jǐngchá ma?	
+@他要跑过去拿，被警察看见了。	Tā yào pǎo guoqu ná, bèi jǐngchá kànjiàn le.	
+@我本来也不是什么贵族，何必要装出贵族的样子呢？	Wǒ běnlái yě bú shì shénme guìzú, hébì yào zhuāngchū guìzú de yàngzi ne?	
+@于是，我和房间里的人立即跑了出去。	Yúshì, wǒ hé fángjiān li de rén lìjí pǎole chuqu.	
+@警察就帮孩子把球捡了回来，然后把小男孩抱到路边。	Jǐngchá jiù bāng háizi bǎ qiú jiǎnle huilai, ránhòu bǎ xiǎo nánhái bàodào lùbiān.	
+扶	他扶着老人过马路。	Tā fúzhe lǎorén guò mǎlù.	Anh ấy dìu cụ già qua đường.
+@在火车上，儿子喜欢把头伸到窗外去。	Zài huǒchē shang, érzi xǐhuan bǎ tóu shēndào chuāng wài qù.	
+@这幅《红梅图》画得真好！	Zhè fú 《Hóng Méi Tú》 huà de zhēn hǎo!	
+@这是一位画家朋友送的。	Zhè shì yí wèi huàjiā péngyou sòng de.	
+@中国人把松竹梅叫做“岁寒三友”。	Zhōngguórén bǎ sōng zhú méi jiàozuò “suìhán sānyǒu”.	
+@我每次到中国来，看到喜欢的字画，总要买一些带回去。	Wǒ měi cì dào Zhōngguó lái, kàndào xǐhuan de zìhuà, zǒng yào mǎi yìxiē dài huiqu.	
+@中国人最喜欢的数字是“八”。	Zhōngguórén zuì xǐhuan de shùzì shì “bā”.	
+@世界上的事我知道一半，中国的事我没有不知道的。	Shìjiè shang de shì wǒ zhīdào yíbàn, Zhōngguó de shì wǒ méiyǒu bù zhīdào de.	
+@中国通嘛，当然知道得比你多了。	Zhōngguótōng ma, dāngrán zhīdào de bǐ nǐ duō le.	
+@你不是说“笑一笑，十年少”吗？	Nǐ bú shì shuō “xiào yi xiào, shí nián shào” ma?	
+@中国人认为这个数字最吉利。	Zhōngguórén rènwéi zhège shùzì zuì jílì.	
+@你不笨啊！	Nǐ bú bèn a!	
+@中国人还常说“六六大顺”。	Zhōngguórén hái cháng shuō “liùliù dà shùn”.	
+@中国人在宴会上的规矩可多了。	Zhōngguórén zài yànhuì shang de guīju kě duō le.	
+@首先，要请重要的客人、老师、领导和长辈坐上座。	Shǒuxiān, yào qǐng zhòngyào de kèrén, lǎoshī, lǐngdǎo hé zhǎngbèi zuò shàngzuò.	
+@喝酒的时候，大家都要先给他敬酒。	Hē jiǔ de shíhou, dàjiā dōu yào xiān gěi tā jìngjiǔ.	
+@如果是你，你会怎么办？	Rúguǒ shì nǐ, nǐ huì zěnme bàn?	
+@上次我参加了一个中国朋友的婚礼，大家都让我先吃。	Shàng cì wǒ cānjiāle yí ge Zhōngguó péngyou de hūnlǐ, dàjiā dōu ràng wǒ xiān chī.	
+@他们会说“感情有，茶当酒”。	Tāmen huì shuō “gǎnqíng yǒu, chá dàng jiǔ”.	
+@什么情况下你会哈哈大笑？	Shénme qíngkuàng xià nǐ huì hāhā dà xiào?	
+@又吹起来了。	Yòu chuī qilai le.	
+@现在这个愿望终于实现了，心里有说不出的高兴。	Xiànzài zhège yuànwàng zhōngyú shíxiàn le, xīnli yǒu shuō bu chū de gāoxìng.	
+@他们听了，果然不大愿意。	Tāmen tīng le, guǒrán bú dà yuànyì.	
+@我对父母说，我已经长大了，就像小鸟一样，该自己飞了。	Wǒ duì fùmǔ shuō, wǒ yǐjīng zhǎngdà le, jiù xiàng xiǎoniǎo yíyàng, gāi zìjǐ fēi le.	
+@我马上意识到发生了不寻常的事情。	Wǒ mǎshàng yìshidào fāshēngle bù xúncháng de shìqing.	
+@后来发生的一件事改变了我的看法。	Hòulái fāshēng de yí jiàn shì gǎibiànle wǒ de kànfǎ.	
+@我怎么会有这种不好的想法，我的心也变坏了吗？	Wǒ zěnme huì yǒu zhè zhǒng bù hǎo de xiǎngfǎ, wǒ de xīn yě biànhuài le ma?	
+@离别时，他远远望着我不停地挥手，妈妈在擦眼泪。	Líbié shí, tā yuǎnyuǎn wàngzhe wǒ bù tíng de huīshǒu, māma zài cā yǎnlèi.	
+@在你的母语里，颜色词表达的意思与汉语有什么不同？	Zài nǐ de mǔyǔ li, yánsècí biǎodá de yìsi yǔ Hànyǔ yǒu shénme bù tóng?	
+@我心里也后悔去了那家发廊，挨了一剪刀。	Wǒ xīnli yě hòuhuǐ qùle nà jiā fàláng, áile yì jiǎndāo.	
+@我给赵霞回了一封信，把自己矛盾的心情告诉了她。	Wǒ gěi Zhào Xiá huíle yì fēng xìn, bǎ zìjǐ máodùn de xīnqíng gàosule tā.	
+@分别的时候，她说，欢迎你再来。	Fēnbié de shíhou, tā shuō, huānyíng nǐ zài lái.	
+@从此，两人学习上互相帮助，生活上互相关心。	Cóngcǐ, liǎng rén xuéxí shang hùxiāng bāngzhù, shēnghuó shang hùxiāng guānxīn.	
+@最后一张就是我在用筷子吃饭。	Zuìhòu yì zhāng jiù shì wǒ zài yòng kuàizi chīfàn.	
+@朋友们看到以后，都向我表示祝贺。	Péngyoumen kàndào yǐhòu, dōu xiàng wǒ biǎoshì zhùhè.	
+@中国的大部分地区，一年都有春、夏、秋、冬四个季节。	Zhōngguó de dà bùfen dìqū, yì nián dōu yǒu chūn, xià, qiū, dōng sì ge jìjié.	
+@人们脱下冬衣，换上春装。	Rénmen tuōxià dōngyī, huànshang chūnzhuāng.	
+@他是怎么把姑娘的自行车胎打爆的？	Tā shì zěnme bǎ gūniang de zìxíngchētāi dǎbào de?	
+@北京一年中最好的季节要数秋天了。	Běijīng yì nián zhōng zuì hǎo de jìjié yào shǔ qiūtiān le.	
+@大街上到处是鲜花，到处是瓜果。	Dàjiē shang dàochù shì xiānhuā, dàochù shì guāguǒ.	
+@每个季节从几月到几月？	Měi ge jìjié cóng jǐ yuè dào jǐ yuè?	
+@那满山的红叶是秋天最美丽的景色。	Nà mǎn shān de hóngyè shì qiūtiān zuì měilì de jǐngsè.	
+@爬香山、看红叶，是北京人最喜爱的活动。	Pá Xiāngshān, kàn hóngyè, shì Běijīngrén zuì xǐ'ài de huódòng.	
+@我一定要把汉语学好，实现自己当翻译的理想。	Wǒ yídìng yào bǎ Hànyǔ xuéhǎo, shíxiàn zìjǐ dāng fānyì de lǐxiǎng.	
+@因为汉语说得不好，旅途中遇到了很多困难。	Yīnwèi Hànyǔ shuō de bù hǎo, lǚtú zhōng yùdàole hěn duō kùnnan.	
+@一个飞碟快速地自转着，好像悬在了空中。	Yí ge fēidié kuàisù de zìzhuànzhe, hǎoxiàng xuán zàile kōngzhōng.	
+@就这样，我们开始了交谈。	Jiù zhèyàng, wǒmen kāishǐle jiāotán.	
+@她是南京一所大学的学生。	Tā shì Nánjīng yì suǒ dàxué de xuésheng.	
+@相反，她感谢我给了她一段美丽的回忆。	Xiāngfǎn, tā gǎnxiè wǒ gěile tā yí duàn měilì de huíyì.	
+而	他们一边走一边聊，显得愉快而轻松。	Tāmen yìbiān zǒu yìbiān liáo, xiǎnde yúkuài ér qīngsōng.	Họ vừa đi vừa trò chuyện, trông vui vẻ và thoải mái.
+望	离别时，他远远望着我不停地挥手，妈妈在擦眼泪。	Líbié shí, tā yuǎnyuǎn wàngzhe wǒ bù tíng de huīshǒu, māma zài cā yǎnlèi.	Lúc chia tay, ông ấy đứng xa nhìn tôi vẫy tay không ngừng, mẹ thì lau nước mắt.
+刻	戒指上刻着我的名字。	Jièzhi shang kèzhe wǒ de míngzi.	Trên chiếc nhẫn có khắc tên tôi.
+交	我在这儿交了很多朋友。	Wǒ zài zhèr jiāole hěn duō péngyou.	Ở đây tôi đã kết được nhiều bạn.
+@在梦中，我梦见了家乡，梦见了家乡的亲人。	Zài mèng zhōng, wǒ mèngjiànle jiāxiāng, mèngjiànle jiāxiāng de qīnrén.	
+@每次失败后我都要鼓励自己“再来一次”。	Měi cì shībài hòu wǒ dōu yào gǔlì zìjǐ “zài lái yí cì”.	
+@到试讲的前一天，我对自己已经有了几分信心。	Dào shìjiǎng de qián yì tiān, wǒ duì zìjǐ yǐjīng yǒule jǐ fēn xìnxīn.	
+@站在旁边的人听了他的话，觉得很可笑。	Zhàn zài pángbiān de rén tīngle tā de huà, juéde hěn kěxiào.	
+@忽然发现姑娘的裙子后边拉链没拉上，很不好看。	Hūrán fāxiàn gūniang de qúnzi hòubian lāliàn méi lāshang, hěn bù hǎokàn.	
+@在三次“回头再说”之后，我终于去了他家。	Zài sān cì “huítóu zàishuō” zhīhòu, wǒ zhōngyú qùle tā jiā.	
+@这个北京人的口头语是什么？	Zhège Běijīngrén de kǒutóuyǔ shì shénme?	
+@后来我发现，其实，北京人最爱说的一句话是“回头再说”。	Hòulái wǒ fāxiàn, qíshí, Běijīngrén zuì ài shuō de yí jù huà shì “huítóu zàishuō”.	
+@我只好向人家一遍又一遍地道歉。	Wǒ zhǐhǎo xiàng rénjia yí biàn yòu yí biàn de dàoqiàn.	
+@修理工为什么没有给张太太家修门铃？	Xiūlǐgōng wèi shénme méiyǒu gěi Zhāng tàitai jiā xiū ménlíng?	
+@临了，他还送我好多书。	Línliǎo, tā hái sòng wǒ hǎoduō shū.	Cuối cùng, anh ấy còn tặng tôi rất nhiều sách.
+@我犹豫了一下才上了他们的车。	Wǒ yóuyùle yíxià cái shàngle tāmen de chē.	
+@我愣在那里不知道说什么好。	Wǒ lèng zài nàli bù zhīdào shuō shénme hǎo.	
+@他是个中国人。	Tā shì ge Zhōngguórén.	
+@我把葡萄送给一位领导。	Wǒ bǎ pútao sòng gěi yí wèi lǐngdǎo.	
+@没想到，那天晚上他们家就传来了吵架声。	Méi xiǎngdào, nà tiān wǎnshang tāmen jiā jiù chuánláile chǎojiàshēng.	
+@我把葡萄送给一个做生意的朋友。	Wǒ bǎ pútao sòng gěi yí ge zuò shēngyi de péngyou.	
+@请写出来并说一说。	Qǐng xiě chulai bìng shuō yi shuō.	
+@她感到有些意外，她的丈夫更是一脸的警惕。	Tā gǎndào yǒuxiē yìwài, tā de zhàngfu gèng shì yì liǎn de jǐngtì.	
+@那男的像吃毒药一样吃了一颗。	Nà nán de xiàng chī dúyào yíyàng chīle yì kē.	
+@我把葡萄送给隔壁的一个小孩儿。	Wǒ bǎ pútao sòng gěi gébì de yí ge xiǎoháir.	
+@然后一蹦一跳地把葡萄拿走了。	Ránhòu yí bèng yí tiào de bǎ pútao názǒu le.	
+@我很高兴，我终于找到了一个人，一个真正吃葡萄的人。	Wǒ hěn gāoxìng, wǒ zhōngyú zhǎodàole yí ge rén, yí ge zhēnzhèng chī pútao de rén.	
+@随着西西的欢呼，大伙儿一齐鼓掌。	Suízhe Xīxī de huānhū, dàhuǒr yìqí gǔzhǎng.	
+@南郭先生为什么能混进乐队里去？	Nánguō xiānsheng wèi shénme néng hùnjìn yuèduì li qù?	
+@当我打开大门时，他们都吓了一跳，而我更是吃了一惊。	Dāng wǒ dǎkāi dàmén shí, tāmen dōu xiàle yí tiào, ér wǒ gèng shì chīle yì jīng.	
+@后来南郭先生为什么溜走了？	Hòulái Nánguō xiānsheng wèi shénme liūzǒu le?	
+@我想了很多，心里很矛盾。	Wǒ xiǎngle hěn duō, xīnli hěn máodùn.	
+@那个卖矛又卖盾的人是怎么叫卖的？	Nàge mài máo yòu mài dùn de rén shì zěnme jiàomài de?	
+@快来瞧，快来看，不锋利不要钱！	Kuài lái qiáo, kuài lái kàn, bù fēnglì bú yào qián!	
+地道	他说一口地道的北京话。	Tā shuō yì kǒu dìdao de Běijīnghuà.	Anh ấy nói giọng Bắc Kinh chuẩn.
+付	他不愿意，说不能白吃，坚持要付钱。	Tā bú yuànyì, shuō bù néng bái chī, jiānchí yào fù qián.	Anh ấy không chịu, nói không thể ăn không, nhất định đòi trả tiền.
+白	他不愿意，说不能白吃，坚持要付钱。	Tā bú yuànyì, shuō bù néng bái chī, jiānchí yào fù qián.	Anh ấy không chịu, nói không thể ăn không, nhất định đòi trả tiền.
+理	我跟他说话，他不理我。	Wǒ gēn tā shuōhuà, tā bù lǐ wǒ.	Tôi nói chuyện với anh ta, anh ta không thèm để ý đến tôi.
+@当然，世界上任何国家和地区的人都有好坏之分。	Dāngrán, shìjiè shang rènhé guójiā hé dìqū de rén dōu yǒu hǎohuài zhī fēn.	
+@要是您收我当您的学生，自然可以把它改得更好。	Yàoshi nín shōu wǒ dāng nín de xuésheng, zìrán kěyǐ bǎ tā gǎi de gèng hǎo.	
+@信中说，她和余辉只是普通的朋友，她真正喜欢的是我。	Xìn zhōng shuō, tā hé Yú Huī zhǐshì pǔtōng de péngyou, tā zhēnzhèng xǐhuan de shì wǒ.	
+@我立刻高兴得跳了起来。	Wǒ lìkè gāoxìng de tiàole qilai.	
+@但是兴奋中也带着淡淡的忧愁。	Dànshì xīngfèn zhōng yě dàizhe dàndàn de yōuchóu.	
+@一连好几个晚上，我都翻来覆去睡不着。	Yìlián hǎo jǐ ge wǎnshang, wǒ dōu fānlái-fùqù shuì bu zháo.	
+@我早就料到那家伙不是好东西。	Wǒ zǎo jiù liàodào nà jiāhuo bú shì hǎo dōngxi.	
+@我不知发生了什么事，仍然低着头在发手机短信。	Wǒ bù zhī fāshēngle shénme shì, réngrán dīzhe tóu zài fā shǒujī duǎnxìn.	
+@赵霞到底喜欢谁？	Zhào Xiá dàodǐ xǐhuan shéi?	
+@后来，余辉有了新的女朋友。	Hòulái, Yú Huī yǒule xīn de nǚpéngyou.	
+@你为什么选择“行为治疗”这门课程？	Nǐ wèi shénme xuǎnzé “xíngwéi zhìliáo” zhè mén kèchéng?	
+@怎么样才能得到幸福？	Zěnmeyàng cái néng dédào xìngfú?	
+@只要我们好好儿练，就一定能演好。	Zhǐyào wǒmen hǎohāor liàn, jiù yídìng néng yǎnhǎo.	
+@原来，他小时候家里很穷，从没吃过糖。	Yuánlái, tā xiǎoshíhou jiāli hěn qióng, cóng méi chīguo táng.	
+@有一次在路上，一个好心人给了他一块糖。	Yǒu yí cì zài lùshang, yí ge hǎoxīnrén gěile tā yí kuài táng.	
+@很多人会因此而发脾气，甚至会一天不高兴。	Hěn duō rén huì yīncǐ ér fā píqi, shènzhì huì yì tiān bù gāoxìng.	
+@年仅十岁的孩子，从此进入了无声世界。	Nián jǐn shí suì de háizi, cóngcǐ jìnrùle wú shēng shìjiè.	
+@要说一个人是“红人”，说明他很受领导重视。	Yào shuō yí ge rén shì “hóngrén”, shuōmíng tā hěn shòu lǐngdǎo zhòngshì.	
+@要提高笔头表达能力，就得多读多写。	Yào tígāo bǐtóu biǎodá nénglì, jiù děi duō dú duō xiě.	
+@当时我们正在新疆的福海县。	Dāngshí wǒmen zhèngzài Xīnjiāng de Fúhǎi Xiàn.	
+@大刘连忙跑出去了。	Dà Liú liánmáng pǎo chuqu le.	
+捧	她手里捧着一束鲜花。	Tā shǒu li pěngzhe yí shù xiānhuā.	Cô ấy ôm một bó hoa tươi trên tay.
+束	她手里捧着一束鲜花。	Tā shǒu li pěngzhe yí shù xiānhuā.	Cô ấy ôm một bó hoa tươi trên tay.
+算	这算什么幸福？	Zhè suàn shénme xìngfú?	Thế này thì tính là hạnh phúc gì?
+个人	这是我个人的看法。	Zhè shì wǒ gèrén de kànfǎ.	Đây là quan điểm cá nhân của tôi.
+留	下班以后他常常留下来加班。	Xiàbān yǐhòu tā chángcháng liú xialai jiābān.	Sau giờ làm anh ấy thường ở lại làm thêm.
+@然后就一动不动地望着天空。	Ránhòu jiù yídòng-búdòng de wàngzhe tiānkōng.	
+@那橙红色的光亮十分耀眼。	Nà chénghóngsè de guāngliàng shífēn yàoyǎn.	
+@我们全是“傻瓜”呀！	Wǒmen quán shì “shǎguā” ya!	
+@我听不明白他说的是什么，只好瞪眼看着他。	Wǒ tīng bu míngbai tā shuō de shì shénme, zhǐhǎo dèngyǎn kànzhe tā.	
+@然后一闪，变成了一个星星一样的亮点儿。	Ránhòu yì shǎn, biànchéngle yí ge xīngxing yíyàng de liàngdiǎnr.	
+@渐渐地，我们都忘了这件事。	Jiànjiàn de, wǒmen dōu wàngle zhè jiàn shì.	
+@已经很晚了，可我还久久不能入睡。	Yǐjīng hěn wǎn le, kě wǒ hái jiǔjiǔ bù néng rùshuì.	
+@我相信在宇宙中间，不只是地球上才存在高智能生物。	Wǒ xiāngxìn zài yǔzhòu zhōngjiān, bù zhǐshì dìqiú shang cái cúnzài gāo zhìnéng shēngwù.	
+@那个孩子的妈妈为什么对他吼？	Nàge háizi de māma wèi shénme duì tā hǒu?	
+@我马上可以指出它的好几个错误。	Wǒ mǎshàng kěyǐ zhǐchū tā de hǎo jǐ ge cuòwù.	
+@上午还是晴天，中午却阴得厉害，好像要下雨。	Shàngwǔ háishi qíngtiān, zhōngwǔ què yīn de lìhai, hǎoxiàng yào xià yǔ.	
+@第五天回到宿舍，才想起邻居家的被子。	Dì-wǔ tiān huídào sùshè, cái xiǎngqǐ línjū jiā de bèizi.	
+@我以为有了准备，就不会太紧张。	Wǒ yǐwéi yǒule zhǔnbèi, jiù bú huì tài jǐnzhāng.	
+@朋友们为什么说他是个“马大哈”？	Péngyoumen wèi shénme shuō tā shì ge “mǎdàhā”?	
+@那是个星期天，我骑车进城去逛书店。	Nà shì ge xīngqītiān, wǒ qí chē jìn chéng qù guàng shūdiàn.	
+@用班长的话讲述这个故事。	Yòng bānzhǎng de huà jiǎngshù zhège gùshi.	
+@你同意“对颜色的好恶反映一个人性格”的观点吗？	Nǐ tóngyì “duì yánsè de hàowù fǎnyìng yí ge rén xìnggé” de guāndiǎn ma?	
+@我在家是老大，下面还有一个弟弟、一个妹妹。	Wǒ zài jiā shì lǎodà, xiàmian hái yǒu yí ge dìdi, yí ge mèimei.	
+@我高中毕业就出来了。	Wǒ gāozhōng bìyè jiù chūlai le.	
+@这儿又不是你一个人，总得有个先来后到吧。	Zhèr yòu bú shì nǐ yí ge rén, zǒng děi yǒu ge xiān lái hòu dào ba.	
+@电视台编辑李文的日子过得怎么样？	Diànshìtái biānjí Lǐ Wén de rìzi guò de zěnmeyàng?	
+@一下班就得赶快往家里跑，特别怕孩子出事。	Yí xiàbān jiù děi gǎnkuài wǎng jiā li pǎo, tèbié pà háizi chūshì.	
+@英台听到山伯去世的消息，请求到梁家去吊孝。	Yīngtái tīngdào Shānbó qùshì de xiāoxi, qǐngqiú dào Liáng jiā qù diàoxiào.	
+@不仅同事们个个都在，连领导也在。	Bùjǐn tóngshìmen gègè dōu zài, lián lǐngdǎo yě zài.	
+@他是不孝吗？	Tā shì bú xiào ma?	
+@离婚后，儿子跟了我，我很高兴。	Líhūn hòu, érzi gēnle wǒ, wǒ hěn gāoxìng.	
+收	下雨了，快把被子收进来！	Xià yǔ le, kuài bǎ bèizi shōu jinlai!	Mưa rồi, mau mang chăn vào!
+好不	街上人来人往，好不热闹。	Jiē shang rén lái rén wǎng, hǎobù rènao.	Trên phố người qua kẻ lại, thật là náo nhiệt.
+志	他从小就有大志。	Tā cóngxiǎo jiù yǒu dàzhì.	Từ nhỏ anh ấy đã có chí lớn.
+@这个家里到底谁做主？	Zhège jiā li dàodǐ shéi zuòzhǔ?	
+@这是大人的事。	Zhè shì dàren de shì.	
+@全班同学顿时哈哈大笑起来。	Quán bān tóngxué dùnshí hāhā dà xiào qilai.	
+@我一听，怒从心头起。	Wǒ yì tīng, nù cóng xīntóu qǐ.	
+@什么时候人会满脸通红？	Shénme shíhou rén huì mǎnliǎn tōnghóng?	
+@比如，国际互联网缩短了人与人之间的距离。	Bǐrú, guójì hùliánwǎng suōduǎnle rén yǔ rén zhījiān de jùlí.	
+@他气呼呼地走了。	Tā qìhūhū de zǒu le.	
+@你对那里的印象如何？	Nǐ duì nàli de yìnxiàng rúhé?	
+@带着痛苦的心情，我坐车回到学校。	Dàizhe tòngkǔ de xīnqíng, wǒ zuò chē huídào xuéxiào.	
+@我终于明白了，这哪里有教人偷懒的意思呢？	Wǒ zhōngyú míngbai le, zhè nǎli yǒu jiào rén tōulǎn de yìsi ne?	
+@我看了看手表，时间不早了，急得不得了。	Wǒ kànle kàn shǒubiǎo, shíjiān bù zǎo le, jí de bùdéliǎo.	
+@好，你对着窗口吹一口气，帽子就回来了。	Hǎo, nǐ duìzhe chuāngkǒu chuī yì kǒu qì, màozi jiù huílai le.	
+@你稍等一会儿，我给这位先生修完，马上就给你修。	Nǐ shāo děng yíhuìr, wǒ gěi zhè wèi xiānsheng xiūwán, mǎshàng jiù gěi nǐ xiū.	
+@打了气就把车胎泡在一盆水里，仔细地检查起来。	Dǎle qì jiù bǎ chētāi pào zài yì pén shuǐ li, zǐxì de jiǎnchá qilai.	
+@难道女人只能在家里绣花吗？	Nándào nǚrén zhǐ néng zài jiāli xiùhuā ma?	
+@大学毕业后，我一心一意想读研究生，可是却没有考上。	Dàxué bìyè hòu, wǒ yìxīn-yíyì xiǎng dú yánjiūshēng, kěshì què méiyǒu kǎoshang.	
+@这对我真是个沉重的打击。	Zhè duì wǒ zhēn shì ge chénzhòng de dǎjī.	
+由	这件事由你决定。	Zhè jiàn shì yóu nǐ juédìng.	Việc này do bạn quyết định.
+按	他按了半天门铃，没人开门。	Tā ànle bàntiān ménlíng, méi rén kāi mén.	Anh ấy bấm chuông cửa mãi mà không ai mở.
+待	他待人很热情。	Tā dài rén hěn rèqíng.	Anh ấy đối xử với mọi người rất nhiệt tình.
+@走近一看，是市内一所中学要招一名英语教师。	Zǒujìn yí kàn, shì shì nèi yì suǒ zhōngxué yào zhāo yì míng Yīngyǔ jiàoshī.	
+@条件是大学毕业以上的学历，英语成绩好，口语好。	Tiáojiàn shì dàxué bìyè yǐshàng de xuélì, Yīngyǔ chéngjì hǎo, kǒuyǔ hǎo.	
+@那时离试讲的日子已经不远了。	Nà shí lí shìjiǎng de rìzi yǐjīng bù yuǎn le.	
+@这篇文章充分表达了作者对家乡的热爱。	Zhè piān wénzhāng chōngfèn biǎodále zuòzhě duì jiāxiāng de rè'ài.	
+@我慌忙叫他们坐下，这时我听见几个男孩子的笑声。	Wǒ huāngmáng jiào tāmen zuòxia, zhè shí wǒ tīngjiàn jǐ ge nánháizi de xiàoshēng.	
+@校长也笑着向我点点头。	Xiàozhǎng yě xiàozhe xiàng wǒ diǎndiǎn tóu.	
+@我在讲桌前站定，接下来的课，我讲得非常好。	Wǒ zài jiǎngzhuō qián zhàndìng, jiē xialai de kè, wǒ jiǎng de fēicháng hǎo.	
+@有些很简单很朴实的话却能让人一生受益。	Yǒuxiē hěn jiǎndān hěn pǔshí de huà què néng ràng rén yìshēng shòuyì.	
+@说出让你感到一生受益的一句话。	Shuōchū ràng nǐ gǎndào yìshēng shòuyì de yí jù huà.	
+@晚自习后，我回到宿舍，屋子里特别热闹。	Wǎn zìxí hòu, wǒ huídào sùshè, wūzi li tèbié rènao.	
+@竟然有人知道我今天过生日，特意给我送来一盒蛋糕。	Jìngrán yǒu rén zhīdào wǒ jīntiān guò shēngrì, tèyì gěi wǒ sònglai yì hé dàngāo.	
+@咱们西西长得这么丑，哪里会有男孩子喜欢嘛！	Zánmen Xīxī zhǎng de zhème chǒu, nǎli huì yǒu nánháizi xǐhuan ma!	
+@我摇摇头。	Wǒ yáoyao tóu.	
+@趁她招呼小伙子的时候，我悄悄放下钱，离开了发廊。	Chèn tā zhāohu xiǎohuǒzi de shíhou, wǒ qiāoqiāo fàngxià qián, líkāile fàláng.	
+@而西西总是摇头，还故意加上一声叹息。	Ér Xīxī zǒngshì yáotóu, hái gùyì jiāshang yì shēng tànxī.	
+@我记得你已经把手机拿出来了。	Wǒ jìde nǐ yǐjīng bǎ shǒujī ná chulai le.	
+@我下定决心要把真相告诉她。	Wǒ xiàdìng juéxīn yào bǎ zhēnxiàng gàosu tā.	
+@说起来，已经是好几年前的事了。	Shuō qilai, yǐjīng shì hǎo jǐ nián qián de shì le.	
+@丈夫是一位美籍华人。	Zhàngfu shì yí wèi Měijí huárén.	
+@后来因为什么事引起了同事的不满？	Hòulái yīnwèi shénme shì yǐnqǐle tóngshì de bùmǎn?	
+@我也故意装作不知道。	Wǒ yě gùyì zhuāngzuò bù zhīdào.	
+领	他去学校领毕业证书了。	Tā qù xuéxiào lǐng bìyè zhèngshū le.	Anh ấy đến trường nhận bằng tốt nghiệp rồi.
+关	请把门关上。	Qǐng bǎ mén guānshang.	Làm ơn đóng cửa lại.
+人情	我尝尽了人情冷暖。	Wǒ chángjìnle rénqíng lěngnuǎn.	Tôi đã nếm trải đủ ấm lạnh tình người.
+冷暖	我尝尽了人情冷暖。	Wǒ chángjìnle rénqíng lěngnuǎn.	Tôi đã nếm trải đủ ấm lạnh tình người.
+@为了不把我调走，他们付出了多少心血啊。	Wèile bù bǎ wǒ diàozǒu, tāmen fùchūle duōshao xīnxuè a.	
+@面试结果出来了。	Miànshì jiéguǒ chūlai le.	
+@彭艺云为什么穿着朴素的衣服去参加面试？	Péng Yìyún wèi shénme chuānzhe pǔsù de yīfu qù cānjiā miànshì?	
+@一天，她去牛津大学面试，穿得很朴素，也没戴什么首饰。	Yì tiān, tā qù Niújīn Dàxué miànshì, chuān de hěn pǔsù, yě méi dài shénme shǒushì.	
+@再说，考上考不上，凭的是知识和才能，不是衣服。	Zàishuō, kǎoshang kǎo bu shàng, píng de shì zhīshi hé cáinéng, bú shì yīfu.	
+@然而，小敏还是因听力不行，落榜了。	Rán'ér, Xiǎo Mǐn háishi yīn tīnglì bù xíng, luòbǎng le.	
+@她为什么和阿加尔教授争论？	Tā wèi shénme hé Ājiā'ěr jiàoshòu zhēnglùn?	
+@这就是你的实验方案吗？	Zhè jiù shì nǐ de shíyàn fāng'àn ma?	
+@这只能说明实验方案还不成熟。	Zhè zhǐ néng shuōmíng shíyàn fāng'àn hái bù chéngshú.	
+@你想让我指导一个反对我的研究生吗？	Nǐ xiǎng ràng wǒ zhǐdǎo yí ge fǎnduì wǒ de yánjiūshēng ma?	
+@又为什么选择我作你的导师呢？	Yòu wèi shénme xuǎnzé wǒ zuò nǐ de dǎoshī ne?	
+@心理学家作了一个什么试验？	Xīnlǐxuéjiā zuòle yí ge shénme shìyàn?	
+@不然，宁可死也不进马家的门。	Bùrán, nìngkě sǐ yě bú jìn Mǎ jiā de mén.	
+@你想象不到我将会多么高兴！	Nǐ xiǎngxiàng bu dào wǒ jiāng huì duōme gāoxìng!	
+@我想，如果我那样做了，我这一生都会受到良心的谴责。	Wǒ xiǎng, rúguǒ wǒ nàyàng zuò le, wǒ zhè yìshēng dōu huì shòudào liángxīn de qiǎnzé.	
+@大厅里挤满了人。	Dàtīng li jǐmǎnle rén.	
+@她为什么希望成为阿加尔教授的研究生？	Tā wèi shénme xīwàng chéngwéi Ājiā'ěr jiàoshòu de yánjiūshēng?	
+@彭艺云被深深地感动了。	Péng Yìyún bèi shēnshēn de gǎndòng le.	
+@谢谢您，阿加尔教授，再见！	Xièxie nín, Ājiā'ěr jiàoshòu, zàijiàn!	
+@我在一把转椅上坐下来，让小姐给我理发。	Wǒ zài yì bǎ zhuànyǐ shang zuò xialai, ràng xiǎojiě gěi wǒ lǐfà.	
+@书店旁边有一家新开张的发廊，布置得非常漂亮。	Shūdiàn pángbiān yǒu yì jiā xīn kāizhāng de fàláng, bùzhì de fēicháng piàoliang.	
+@理发师是一个美丽的小姐，长得像电影明星一样。	Lǐfàshī shì yí ge měilì de xiǎojiě, zhǎng de xiàng diànyǐng míngxīng yíyàng.	
+@从大镜子里，看到小姐围着我忙碌的样子，舒服极了。	Cóng dà jìngzi li, kàndào xiǎojiě wéizhe wǒ mánglù de yàngzi, shūfu jí le.	
+@小姐洗头时手很轻柔，给人一种很舒服的感觉。	Xiǎojiě xǐ tóu shí shǒu hěn qīngróu, gěi rén yì zhǒng hěn shūfu de gǎnjué.	
+@将来我耳朵好了，不会说话怎么办呢？	Jiānglái wǒ ěrduo hǎo le, bú huì shuōhuà zěnme bàn ne?	
+@果然有血，有一滴还滴到了白罩布上。	Guǒrán yǒu xiě, yǒu yì dī hái dīdàole bái zhàobù shang.	
+@但是，不同的颜色的确会让人产生不同的感觉。	Dànshì, bù tóng de yánsè díquè huì ràng rén chǎnshēng bù tóng de gǎnjué.	
+@你就把这次当做试验吧，在我的头上练练手艺。	Nǐ jiù bǎ zhè cì dàngzuò shìyàn ba, zài wǒ de tóu shang liànlian shǒuyì.	
+@他们硬拉着我去那儿。	Tāmen yìng lāzhe wǒ qù nàr.	
+@阳光真好，我的心情也像阳光一样暖洋洋的。	Yángguāng zhēn hǎo, wǒ de xīnqíng yě xiàng yángguāng yíyàng nuǎnyángyáng de.	
+@谁知回到报社，我的几个朋友却把我的好心情给搅了。	Shéi zhī huídào bàoshè, wǒ de jǐ ge péngyou què bǎ wǒ de hǎo xīnqíng gěi jiǎo le.	
+@可又想，谁能没个闪失呢？	Kě yòu xiǎng, shéi néng méi ge shǎnshī ne?	
+@多亏您了，大哥。	Duōkuī nín le, dàgē.	Nhờ có anh cả đấy ạ.
+@我是一名普通工人。	Wǒ shì yì míng pǔtōng gōngrén.	
+@我的儿子小敏因一起医疗事故而双耳全聋了。	Wǒ de érzi Xiǎo Mǐn yīn yì qǐ yīliáo shìgù ér shuāng ěr quán lóng le.	
+@孩子的话使我冷静了。	Háizi de huà shǐ wǒ lěngjìng le.	
+@我一把拉起他的手，离开了那里。	Wǒ yì bǎ lāqǐ tā de shǒu, líkāile nàli.	
+@可孩子听不见老师的声音，看不清老师的口形，怎么办？	Kě háizi tīng bu jiàn lǎoshī de shēngyīn, kàn bu qīng lǎoshī de kǒuxíng, zěnme bàn?	
+@小敏为什么落榜了？	Xiǎo Mǐn wèi shénme luòbǎng le?	
+@你相信妈妈，一定能把你培养成大学生。	Nǐ xiāngxìn māma, yídìng néng bǎ nǐ péiyǎng chéng dàxuéshēng.	
+@听了我的话，孩子一头扑进我的怀里。	Tīngle wǒ de huà, háizi yìtóu pūjìn wǒ de huái li.	
+@辽宁大学文学院招函授生的时候，我给小敏报了名。	Liáoníng Dàxué Wénxuéyuàn zhāo hánshòushēng de shíhou, wǒ gěi Xiǎo Mǐn bàole míng.	
+@文学院开学了，每星期日全天面授。	Wénxuéyuàn kāixué le, měi xīngqīrì quán tiān miànshòu.	
+@突然，一个大胆的想法产生了：我去替孩子听课。	Tūrán, yí ge dàdǎn de xiǎngfǎ chǎnshēng le: wǒ qù tì háizi tīngkè.	
+@从此，我拿着儿子的听课证，走进了这所大学的校门。	Cóngcǐ, wǒ názhe érzi de tīngkèzhèng, zǒujìnle zhè suǒ dàxué de xiàomén.	
+@去听课，来回要走二十多里路。	Qù tīngkè, láihuí yào zǒu èrshí duō lǐ lù.	Đi học, cả đi lẫn về phải đi hơn hai mươi dặm (hơn 10 km).
+@一见到我，他就跑过来抱着我直打转。	Yí jiàndào wǒ, tā jiù pǎo guolai bàozhe wǒ zhí dǎzhuàn.	
+@你儿子在第几考场？	Nǐ érzi zài dì jǐ kǎochǎng?	
+@考试开始了，我在外边不安地走来走去。	Kǎoshì kāishǐ le, wǒ zài wàibian bù'ān de zǒulái-zǒuqù.	
+@监考老师吓了一跳，赶紧核对准考证，年龄、相貌都没错。	Jiānkǎo lǎoshī xiàle yí tiào, gǎnjǐn héduì zhǔnkǎozhèng, niánlíng, xiàngmào dōu méi cuò.	
+@小敏终于大学毕业了。	Xiǎo Mǐn zhōngyú dàxué bìyè le.	
+@海伦有安妮老师，你有妈妈，妈妈就是你的老师。	Hǎilún yǒu Ānnī lǎoshī, nǐ yǒu māma, māma jiù shì nǐ de lǎoshī.	
+@我是新时代网络学校的教师。	Wǒ shì Xīn Shídài wǎngluò xuéxiào de jiàoshī.	
+@有了电子邮件真是太方便，最大的好处是快。	Yǒule diànzǐ yóujiàn zhēn shì tài fāngbiàn, zuì dà de hǎochù shì kuài.	
+@信息高速公路的开通，增加了人与人之间的交际。	Xìnxī gāosù gōnglù de kāitōng, zēngjiāle rén yǔ rén zhījiān de jiāojì.	
+@在中国银行自动取款机前，有人不会用，你怎么告诉他？	Zài Zhōngguó Yínháng zìdòng qǔkuǎnjī qián, yǒu rén bú huì yòng, nǐ zěnme gàosu tā?	
+@爱迪生的故事说明了什么？	Àidíshēng de gùshi shuōmíngle shénme?	
+@然后一笑了之。	Ránhòu yíxiào-liǎozhī.	
+@我们从一个书店走出来，又走进另一个书店。	Wǒmen cóng yí ge shūdiàn zǒu chulai, yòu zǒujìn lìng yí ge shūdiàn.	
+@剩下的孩子决心等他回来。	Shèngxià de háizi juéxīn děng tā huílai.	
+生	他生在北京，长在上海。	Tā shēng zài Běijīng, zhǎng zài Shànghǎi.	Anh ấy sinh ra ở Bắc Kinh, lớn lên ở Thượng Hải.
+@黄色、橘黄色还是红色？	Huángsè, júhuángsè háishi hóngsè?	
+@明亮的色调不仅使人感到愉快，而且也使人情绪活跃。	Míngliàng de sèdiào bùjǐn shǐ rén gǎndào yúkuài, érqiě yě shǐ rén qíngxù huóyuè.	
+@总之，对某种颜色的好恶可以看出一个人的性格。	Zǒngzhī, duì mǒu zhǒng yánsè de hàowù kěyǐ kànchū yí ge rén de xìnggé.	
+@信不信由你，反正心理学家是这么说的。	Xìn bu xìn yóu nǐ, fǎnzhèng xīnlǐxuéjiā shì zhème shuō de.	
+@不同的颜色怎样影响人的情绪？	Bù tóng de yánsè zěnyàng yǐngxiǎng rén de qíngxù?	
+@一个人运气好，受欢迎，汉语叫“走红”。	Yí ge rén yùnqi hǎo, shòu huānyíng, Hànyǔ jiào “zǒuhóng”.	
+@要是舞台上出来一个白脸，连孩子都会说“坏蛋出来了”。	Yàoshi wǔtái shang chūlai yí ge báiliǎn, lián háizi dōu huì shuō “huàidàn chūlai le”.	
+@后来，他们结拜为兄弟。	Hòulái, tāmen jiébài wéi xiōngdì.	
+@她为什么要女扮男装？	Tā wèi shénme yào nǚbàn-nánzhuāng?	
+@而梁山伯也对祝英台有一种一见如故的感觉。	Ér Liáng Shānbó yě duì Zhù Yīngtái yǒu yì zhǒng yíjiàn-rúgù de gǎnjué.	
+@三年间，他们俩一起读书，互相帮助，结下了深厚的情谊。	Sān nián jiān, tāmen liǎ yìqǐ dúshū, hùxiāng bāngzhù, jiéxiàle shēnhòu de qíngyì.	
+@我等了他一个上午，他始终没来。	Wǒ děngle tā yí ge shàngwǔ, tā shǐzhōng méi lái.	
+@这个信物是她爱的表示。	Zhège xìnwù shì tā ài de biǎoshì.	
+@祝英台为什么多次向梁山伯暗示自己是个女孩子？	Zhù Yīngtái wèi shénme duō cì xiàng Liáng Shānbó ànshì zìjǐ shì ge nǚháizi?	
+@梁山伯和祝英台最后化为一对蝴蝶。	Liáng Shānbó hé Zhù Yīngtái zuìhòu huàwéi yí duì húdié.	
+@祝英台要求迎亲的花轿一定要路过梁山伯的坟墓。	Zhù Yīngtái yāoqiú yíngqīn de huājiào yídìng yào lùguò Liáng Shānbó de fénmù.	
+@花轿来到了梁山伯的坟墓前。	Huājiào láidàole Liáng Shānbó de fénmù qián.	
+@晚饭后我常常散一会儿步，有时跟朋友聊聊天儿。	Wǎnfàn hòu wǒ chángcháng sàn yíhuìr bù, yǒushí gēn péngyou liáoliao tiānr.	
+@从此，梁山伯与祝英台的故事，就在中国代代流传。	Cóngcǐ, Liáng Shānbó yǔ Zhù Yīngtái de gùshi, jiù zài Zhōngguó dàidài liúchuán.	
+@于是山伯急忙赶到祝家庄去见英台。	Yúshì Shānbó jímáng gǎndào Zhùjiāzhuāng qù jiàn Yīngtái.	
+者	他是一个乐观主义者。	Tā shì yí ge lèguān zhǔyìzhě.	Anh ấy là một người lạc quan.
+@我一次病也没得过。	Wǒ yí cì bìng yě méi déguo.	
+@你以前来过中国吗？	Nǐ yǐqián láiguo Zhōngguó ma?	
+@我的汉语马马虎虎。	Wǒ de Hànyǔ mǎmahūhū.	
+@高高的 · 干干净净	Gāogāo de · gānganjìngjìng	
+@我差点儿摔倒。	Wǒ chàdiǎnr shuāidǎo.	
+@今天真冷！— 可不是！	Jīntiān zhēn lěng! — Kěbushì!	
+@我把衣服弄脏了。	Wǒ bǎ yīfu nòngzāng le.	
+@只见天上有一个亮点。	Zhǐ jiàn tiānshang yǒu yí ge liàngdiǎn.	
+@早饭以面包为主。	Zǎofàn yǐ miànbāo wéizhǔ.	
+@我们以学习为主。	Wǒmen yǐ xuéxí wéizhǔ.	
+@他把我当做朋友。	Tā bǎ wǒ dàngzuò péngyou.	
+@南郭先生觉得自己再也混不下去了。	Nánguō xiānsheng juéde zìjǐ zài yě hùn bu xiàqu le.	
+@他(说)汉语说得不太好。	Tā (shuō) Hànyǔ shuō de bú tài hǎo.	
+@你不是要上托福班吗？	Nǐ bú shì yào shàng Tuōfú bān ma?	
+@她太极拳打得怎么样？	Tā tàijíquán dǎ de zěnmeyàng?	
+@我找了半天也没找着。	Wǒ zhǎole bàntiān yě méi zhǎozháo.	
+@找着了	Zhǎozháo le	
+@她有事，去不了。	Tā yǒu shì, qù bu liǎo.	
+@你总得告诉他。	Nǐ zǒng děi gàosu tā.	
+@总得有个先来后到吧。	Zǒng děi yǒu ge xiān lái hòu dào ba.	
+@这儿又不是你一个人的。	Zhèr yòu bú shì nǐ yí ge rén de.	
+@年轻人打扮得越来越漂亮了。	Niánqīngrén dǎban de yuè lái yuè piàoliang le.	
+@我的眼泪一下子流了出来。	Wǒ de yǎnlèi yíxiàzi liúle chulai.	
+@天一下子黑了。	Tiān yíxiàzi hēi le.	
+@大家不约而同地笑了。	Dàjiā bùyuē'értóng de xiào le.	
+@大家七手八脚地把他送到医院。	Dàjiā qīshǒu-bājiǎo de bǎ tā sòngdào yīyuàn.	
+@他把事情的经过一五一十地说了出来。	Tā bǎ shìqing de jīngguò yìwǔ-yìshí de shuōle chulai.	
+@我住 204 号房间。	Wǒ zhù èr líng sì hào fángjiān.	
+2:门	这个学期你有几门课？	Zhège xuéqī nǐ yǒu jǐ mén kè?	Học kỳ này bạn có mấy môn học?
+@别急，慢慢说。	Bié jí, mànmàn shuō.	
+@钱够不够？	Qián gòu bu gòu?	
+6:面	前面就是银行。	Qiánmiàn jiù shì yínháng.	Phía trước chính là ngân hàng.

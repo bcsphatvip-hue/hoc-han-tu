@@ -1,0 +1,68 @@
+# Âm Hán Việt sai do nguồn (hanviet.txt lấy âm đầu tiên, hsk2025.tsv) — sửa theo từng chữ.
+# chữ	âm sai	chỉ khi đọc là (pinyin có dấu hoặc không dấu, trống = luôn)	âm đúng
+机	ky		cơ
+济	tể		tế
+钱	tiễn		tiền
+找	hoa		trảo
+干	kiền	gān	can
+干	kiền	gàn	cán
+号	hào		hiệu
+儿	nhân		nhi
+只	chích	zhǐ	chỉ
+冲	trùng		xung
+蜡	chá		lạp
+台	thai		đài
+吗	mạ		ma
+么	yêu		ma
+抬	sĩ		đài
+搬	bàn		ban
+示	kì		thị
+缘	duyến		duyên
+弹	đạn	tán	đàn
+占	chiêm	zhàn	chiếm
+广	nghiễm		quảng
+据	cư		cứ
+治	trì		trị
+监	giam		giám
+禅	thiện		thiền
+耗	háo		hao
+载	tái		tải
+退	thối		thoái
+厂	hán		xưởng
+尴	dam		giam
+宁	trữ		ninh
+价	giới		giá
+划	hoa	huà	hoạch
+惕	dịch		thích
+橱	thụ		trù
+着	khán		trước
+坏	phôi		hoại
+幅	phúc		bức
+山	san		sơn
+相	tương	xiàng	tướng
+累	luy	lěi	lũy
+长	trường	zhǎng	trưởng
+恶	ác	wù	ố
+睁	tĩnh		tranh
+叶	hiệp		diệp
+容	dong		dung
+条	điêu		điều
+异	di		dị
+生	sanh		sinh
+画	hoạch		họa
+姐	tả		tỷ
+傻	xọa		sỏa
+专	?		chuyên
+哭	?		khốc
+圈	?		khuyên
+圈	quyển	quan	khuyên
+沉	?		trầm
+瓶	?		bình
+研	?		nghiên
+鱿	?		vưu
+螨	?		mãn
+好	hảo	hào	hiếu
+任	nhâm		nhiệm
+担	đam		đảm
+县	huyền		huyện
+单	đan		đơn

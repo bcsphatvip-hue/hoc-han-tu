@@ -17,7 +17,7 @@ let fs = store.get('fs', 30);
 document.documentElement.style.setProperty('--fs', fs + 'px');
 
 /* ---------- Nhóm từ vựng ---------- */
-const GT_COUNT = [0, 352, 517, 398, 422, 633, 789], GT_LESSONS = [0, 15, 15, 10, 10, 13, 13];   // build.py điền số liệu
+const GT_COUNT = [0, 344, 517, 397, 421, 630, 784], GT_LESSONS = [0, 15, 15, 10, 10, 13, 13];   // build.py điền số liệu
 const khoa = (g, li) => (store.get('khoa', {})[g.id] || [])[li] || '';
 const GROUPS = [
   ...[1, 2, 3, 4, 5, 6].map(n => ({id: 'gt' + n, kind: 'gt', name: 'Giáo trình Hán ngữ · Quyển ' + n, short: 'Quyển ' + n, big: n, gram: [0, 1, 2, 3, 3, 4, 4][n],

@@ -7,6 +7,12 @@ src = open(os.path.join(HERE, 'build.py'), encoding='utf-8').read()
 exec(src[:src.index('\nmine = {}')])          # dùng chung hàm py() (pinyin có tách từ) của build.py
 OUTD = os.path.join(ROOT, 'on-tap', 'data')
 
+# pinyin câu đã sửa tay ("@câu<TAB>pinyin" trong sua-vd-gt.tsv) được dùng thay cho py()
+fixpy = {}
+for l in open(os.path.join(HERE, 'sua-vd-gt.tsv'), encoding='utf-8'):
+    c = l.rstrip('\n').split('\t')
+    if c[0].startswith('@') and len(c) > 1 and c[1]: fixpy[c[0][1:]] = c[1]
+
 books, cur, pt = {}, None, None
 for line in open(os.path.join(HERE, 'ngu-phap-gt.txt'), encoding='utf-8'):
     line = line.rstrip('\n')
@@ -17,7 +23,8 @@ for line in open(os.path.join(HERE, 'ngu-phap-gt.txt'), encoding='utf-8'):
         t, f, d = [x.strip() for x in line[3:].split('|')]
         pt = {'t': t, 'f': '' if f == '—' else f, 'd': d, 'e': []}; cur.append(pt); continue
     zh, vi = line.split(' = ', 1)
-    pt['e'].append([zh.strip(), py(zh.strip()) if re.search(r'[一-鿿]', zh) else '', vi.strip()])
+    zh = zh.strip()
+    pt['e'].append([zh, fixpy.get(zh) or (py(zh) if re.search(r'[一-鿿]', zh) else ''), vi.strip()])
 
 out = {}
 for gid, les in books.items():
