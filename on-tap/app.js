@@ -169,7 +169,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 15 (4/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (8/12/2026)</p>`;
   $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -411,12 +411,14 @@ function cue() {
     speechSynthesis.speak(u);
   });
 }
+const lcs = (a, b) => { const A = [...a], B = [...b]; let p = new Array(B.length + 1).fill(0);
+  for (const x of A) { const q = [0]; B.forEach((y, j) => q.push(x === y ? p[j] + 1 : Math.max(p[j + 1], q[j]))); p = q; } return p[B.length]; };
 async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
   if (busy) return; busy = true;
   loadPYC();
   if (src) { try { src.stop(); } catch {} src = null; }
-  let best = null, live = true, started = false, heard = false, cap = 0, dog = 0;
+  let best = null, live = true, started = false, heard = false, cap = 0, dog = 0, kept = '', top = '';
   const status = t => onStatus && onStatus(t);
   // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
   const finish = () => {
@@ -445,7 +447,11 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
     // iPhone có lúc trả về cả câu trong đoạn cuối: khi đó không ghép thêm phần đầu kẻo bị lặp
     const cands = [...last].map(x => norm(x.transcript.includes(head) ? x.transcript : head + x.transcript)).filter(Boolean);
     if (!cands.length) return;
-    const scored = cands.map(t => ({...fixHomophones(t, ans), raw: t})).sort((a, b) => b.score - a.score);
+    // Ngừng một lúc rồi nói tiếp: iPhone có lúc bắt đầu lại từ đầu và bỏ mất câu trước. Khi chữ mới
+    // không còn giống chữ cũ (giống chưa tới một nửa) thì giữ câu trước lại và nối câu mới vào sau.
+    if (top && cands[0] !== top && lcs(top, cands[0]) * 2 < [...top].length) kept += top;
+    top = cands[0];
+    const scored = cands.map(t => ({...fixHomophones(kept + t, ans), raw: kept + t})).sort((a, b) => b.score - a.score);
     best = scored[0];
     if (onPartial) onPartial(best.text);
   };
@@ -616,12 +622,13 @@ async function exercise(g, li, id) {
     if (SR) loadPYC();
     let voice = null;   // {raw: chữ máy nghe được, fixed: [[nghe, sửa]]} khi trả lời bằng giọng nói
     const mic = $('#mic');
-    const micReset = () => { mic.classList.remove('rec'); mic.textContent = '🎤 Nói lại'; mic.onclick = startMic; };
-    const startMic = () => { $('#mhelp').textContent = ''; listen(norm(x.zh), mic,
-      (text, raw) => { micReset(); inp.value = text; voice = {raw, said: text};
-        $('#mhelp').textContent = text ? 'Xem lại chữ trong ô (chữ cùng âm đã được đổi theo đáp án), sửa nếu cần, rồi bấm Kiểm tra.' : MIC_HELP['no-speech']; },
-      err => { micReset(); $('#mhelp').textContent = err in MIC_HELP ? MIC_HELP[err] : MIC_HELP.no; },
-      t => { inp.value = t; }, t => { $('#mhelp').textContent = t; }); };
+    const micReset = () => { mic.classList.remove('rec'); mic.textContent = inp.value ? '🎤 Nói tiếp' : '🎤 Nói'; mic.onclick = startMic; };
+    // Mỗi lần nói được NỐI vào sau chữ đang có trong ô (không xóa câu trước); muốn bỏ thì tự xóa trong ô.
+    const startMic = () => { $('#mhelp').textContent = ''; const base = inp.value; listen(norm(x.zh), mic,
+      (text, raw) => { inp.value = base + text; voice = {raw: (voice ? voice.raw : '') + raw}; micReset();
+        $('#mhelp').textContent = 'Xem lại chữ trong ô (chữ cùng âm đã được đổi theo đáp án), sửa hoặc nói tiếp nếu cần, rồi bấm Kiểm tra.'; },
+      err => { inp.value = base; micReset(); $('#mhelp').textContent = err in MIC_HELP ? MIC_HELP[err] : MIC_HELP.no; },
+      t => { inp.value = base + t; }, t => { $('#mhelp').textContent = t; }); };
     mic.onclick = startMic;
     const done = good => {
       if (good) { const o = exOk(); o[okKey(g, x.zh)] = Date.now(); store.set('exok', o); if (i < first) right++; }
