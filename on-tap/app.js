@@ -122,7 +122,8 @@ $('#back').onclick = () => {
     : d ? '#/g/' + d.g + '/bai-doc' : p[0] === 'doc-sua' && group(p[1]) ? (p[2] === 'moi' ? `#/g/${p[1]}/bai-doc` : '#/doc/' + p[2]) : '#/'; };
 $('#size').onclick = () => { fs = {26: 30, 30: 36, 36: 42, 42: 26}[fs] || 30; store.set('fs', fs); document.documentElement.style.setProperty('--fs', fs + 'px'); };
 let saveScroll = null, updReady = false;
-window.addEventListener('hashchange', () => updReady ? location.reload() : route());   // có bản mới đang chờ: chuyển màn hình là lúc tải lại an toàn
+// có bản mới đang chờ: chuyển màn hình là lúc tải lại an toàn — trừ khi bộ nghe giọng nói còn chạy (không được cắt ngang trên iPhone): đợi lần chuyển sau
+window.addEventListener('hashchange', () => updReady && !rec ? location.reload() : route());
 // Nhớ vị trí cuộn của màn hình đang xem (lấy vị trí ngay lúc cuộn: đổi màn hình trong 300ms vẫn lưu đúng chỗ),
 // và lưu ngay khi trang bị tải lại / đóng (vd. tải lại để dùng bản mới).
 const keepScroll = () => { if (saveScroll) { scrolls[saveScroll.k] = Math.round(scrollY); store.set('scroll', scrolls); } };
@@ -817,11 +818,11 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); });
   }).catch(() => {});
   // Có bản mới: tải lại ngay nếu đang ở màn hình xem; đang làm bài tập, sửa bài đọc, xem bảng chữ hay đang nói
-  // thì chờ tới lần chuyển màn hình kế tiếp, để không mất chữ đang gõ / đang nói và tiến độ của bài.
+  // (kể cả khi bộ nghe vẫn chưa tự tắt) thì chờ tới lần chuyển màn hình kế tiếp, để không mất chữ đang gõ / đang nói và tiến độ của bài.
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!navigator.serviceWorker.controller || updReady) return;
     if (!hadSW) { hadSW = true; return; }
     updReady = true;
-    if (!busy && sheet.hidden && !/^#\/(g\/[^/]+\/ex\/|doc-sua\/)/.test(location.hash)) location.reload();
+    if (!busy && !rec && sheet.hidden && !/^#\/(g\/[^/]+\/ex\/|doc-sua\/)/.test(location.hash)) location.reload();
   });
 }
