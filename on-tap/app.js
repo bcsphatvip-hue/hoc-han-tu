@@ -206,7 +206,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${packing ? packMsg : store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (8/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (9/12/2026)</p>`;
   if ($('#offgo')) $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -326,7 +326,7 @@ async function openChar(ch, w) {
   else HW = {box: $('#hw'), w: HanziWriter.create('hw', ch, {width: 150, height: 150, padding: 10, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250,
     strokeColor: '#000', outlineColor: '#ddd', drawingColor: '#000', highlightColor: '#888',
     onLoadCharDataError: () => { const e = $('#hw-err'); if (!e) return; HW.box.hidden = true; e.hidden = false;
-      e.textContent = navigator.onLine ? 'Chưa có dữ liệu nét cho chữ này.' : 'Chưa có nét viết của chữ này trên máy (cần mạng, hoặc bấm Tải về máy ở trang chủ).'; },
+      e.textContent = navigator.onLine || store.get('offline', '') ? 'Chưa có dữ liệu nét cho chữ này.' : 'Chưa có nét viết của chữ này trên máy (cần mạng, hoặc bấm Tải về máy ở trang chủ).'; },
     charDataLoader: (c, done, err) => fetch('../data/strokes/' + encodeURIComponent(c) + '.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(done).catch(err)})};
   const hw = HW.w; hw.animateCharacter();
   $('#hw-play').onclick = () => { if (HW.box.hidden) return; hw.cancelQuiz(); hw.showCharacter(); hw.animateCharacter(); };
@@ -539,7 +539,7 @@ async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
     if (!live || ['no-speech', 'aborted'].includes(e.error)) return;
     live = false; busy = false; clearTimeout(cap); clearTimeout(dog); onFail(e.error);
   };
-  btn.textContent = '● Đang nghe… (nói xong bấm vào đây)';
+  btn.textContent = '● Đang nghe… bấm khi nói xong';
   try { r.start(); started = true; }
   catch { rec = null; live = false; busy = false; return onFail('no'); }
   cap = setTimeout(finish, 20000);
