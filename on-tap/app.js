@@ -476,8 +476,9 @@ function cue() {
 const slcs = (a, b) => { const A = [...a], B = [...b]; let p = new Array(B.length + 1).fill(0);
   for (const x of A) { const q = [0]; B.forEach((y, j) => q.push(sameSound(x, y) ? p[j] + 1 : Math.max(p[j + 1], q[j]))); p = q; } return p[B.length]; };
 const nch = s => [...s].length;
-// Câu mới c vẫn là bản sửa của câu cũ p: giữ được ít nhất 2/3 số chữ (theo âm), hoặc đang nói liền mạch và câu không ngắn đi
-const alike = (p, c, slow) => slcs(p, c) >= nch(p) - Math.floor(nch(p) / 3) || (!slow && nch(c) >= nch(p));
+// Câu mới c vẫn là bản sửa của câu cũ p: giữ được ít nhất 2/3 số chữ (theo âm), hoặc đang nói liền mạch và câu không ngắn đi.
+// Sau khi ngừng thì bản sửa phải bắt đầu cùng âm với câu cũ: câu mới chỉ na ná âm (喜欢→西方, 丹尼丝→你是什, 这不是→药这是) là câu nói tiếp.
+const alike = (p, c, slow) => (!slow || sameSound([...p][0], [...c][0])) && slcs(p, c) >= nch(p) - Math.floor(nch(p) / 3) || (!slow && nch(c) >= nch(p));
 // Máy trả lại cả câu đã giữ ở đầu (gộp kết quả): t bắt đầu bằng đúng các âm của kept, hoặc t gần như là kept + chữ đang hiện
 const covers = (kept, t, shown) => { const K = [...kept], T = [...t], ks = kept + shown; return K.length > 0 && T.length > K.length &&
   (K.every((c, i) => sameSound(c, T[i])) || slcs(ks, t) >= nch(ks) - Math.floor(nch(ks) / 4)); };
