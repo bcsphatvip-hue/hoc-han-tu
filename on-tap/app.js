@@ -67,28 +67,43 @@ let AUDIO = null;
 // Phát bằng Web Audio, không dùng thẻ <audio>: trên iPhone, sau khi thẻ <audio> phát xong,
 // nhận giọng nói có thể "đang nghe" mãi mà không trả chữ.
 let actx = null, src = null, sayN = 0;   // sayN: số lượt bấm nghe; bản ghi tải xong muộn của lượt cũ thì bỏ, không phát chồng
-const audioCtx = () => { if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
-  if (actx && actx.state !== 'running') actx.resume().catch(() => {}); return actx; };
+// iPhone tắt tiếng Web Audio khi gạt nút im lặng (WebKit 237322): xin phiên âm thanh "phát" để luôn nghe được.
+// Trước khi nghe giọng nói thì trả về "auto" (để kiểu "phát" khi đang nghe có thể làm micro không nhận).
+const session = t => { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} };
+const audioCtx = () => {
+  session('playback');
+  // sau khi dùng micro / có cuộc gọi, iPhone có thể để bộ phát ở trạng thái "interrupted" mãi: tạo bộ mới ngay trong lúc bấm
+  if (actx && (actx.state === 'closed' || actx.state === 'interrupted')) { try { actx.close(); } catch {} actx = null; }
+  if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+  if (actx && actx.state !== 'running') actx.resume().catch(() => {});
+  return actx; };
+// Dự phòng khi bộ phát Web Audio không chạy được: phát bằng thẻ <audio>
+let tag = null;
+const playTag = url => new Promise((ok, no) => { if (tag) tag.pause(); tag = new Audio(url); tag.onerror = () => no(0); tag.play().then(ok, no); });
 // Danh sách từ có bản ghi: tải sẵn khi mở app để lần bấm đầu đọc máy ngay trong lúc bấm (iPhone chỉ cho đọc khi đang bấm)
 let audioP = null;
 const audioList = () => audioP || (audioP = fetch('../data/audio.txt').then(r => { if (!r.ok) throw 0; return r.text(); })
   .then(t => AUDIO = new Set(t.split('\n').map(s => s.trim()))).catch(() => { audioP = null; return new Set(); }));   // lỗi mạng: lần sau tải lại
 // Dừng mọi tiếng đang phát hoặc đang tải (đổi màn hình, bật micro)
 function hush() {
-  sayN++; if (src) { try { src.stop(); } catch {} src = null; }
+  sayN++; if (src) { try { src.stop(); } catch {} src = null; } if (tag) { tag.pause(); tag = null; }
   if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
 }
 async function say(text) {
   const ctx = audioCtx();   // mở khóa âm thanh ngay trong lúc bấm (yêu cầu của iPhone)
   hush(); const n = sayN;
   const list = AUDIO || await audioList(); if (n !== sayN) return;
-  if (!ctx || !list.has(text)) return tts(text);
+  if (!list.has(text)) return tts(text);
   const url = new URL('../audio/' + encodeURIComponent(text) + '.mp3', location.href).href;
+  if (!ctx) return playTag(url).catch(() => { if (n === sayN) tts(text); });
   try {
     const buf = await fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
     if (n !== sayN) return;
     const ab = await new Promise((ok, no) => ctx.decodeAudioData(buf, ok, () => no('hỏng')));
     if (n !== sayN) return;
+    if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), wait(400)]);
+    if (n !== sayN) return;
+    if (ctx.state !== 'running') return playTag(url).catch(() => { if (n === sayN) tts(text); });   // bộ phát vẫn bị khóa: dùng thẻ <audio>
     src = ctx.createBufferSource(); src.buffer = ab; src.connect(ctx.destination); src.start();
   } catch (e) {
     // tệp hỏng (vd. mạng wifi công cộng trả về trang đăng nhập) đã lỡ lưu trong máy: xóa để lần sau tải lại
@@ -100,7 +115,9 @@ function tts(text) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
   const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = .85;
   const v = speechSynthesis.getVoices().find(v => /zh[-_]CN/i.test(v.lang)); if (v) u.voice = v;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  session('playback');
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();   // gọi cancel khi không cần: iPhone có lúc bỏ luôn câu đọc ngay sau đó
+  speechSynthesis.speak(u);
   return u;
 }
 // Nút 🔊 Nghe cả bài: bấm lần nữa để dừng
@@ -206,7 +223,7 @@ function home() {
     <div class="sec">Dùng khi không có mạng</div>
     <div class="note" id="off">${packing ? packMsg : store.get('offline') ? `Đã tải phát âm và nét viết về máy (${esc(store.get('offline'))}). <button class="pill" id="offgo">Tải lại</button>` : 'Tải phát âm và nét viết của toàn bộ từ trong app về máy (khoảng 24 MB, nên dùng Wi‑Fi) để học khi không có mạng. <button class="pill" id="offgo">Tải về máy</button>'}</div>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="note"><b>Cài Ôn Lướt lên iPhone:</b> trong Safari bấm <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>, bật <b>Mở dưới dạng ứng dụng web</b> → <b>Thêm</b>.</p>' : ''}
-    <p class="note" style="text-align:center;font-size:12px">Phiên bản 16 (9/12/2026)</p>`;
+    <p class="note" style="text-align:center;font-size:12px">Phiên bản 17 (9/12/2026)</p>`;
   if ($('#offgo')) $('#offgo').onclick = offlinePack;
   $('#pack').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
@@ -487,7 +504,7 @@ let micStop = () => {};   // dừng hiển thị lượt nghe đang chạy (true
 async function listen(ans, btn, onText, onFail, onPartial, onStatus) {
   if (!SR) return onFail('no');
   if (busy) return; busy = true;
-  loadPYC(); hush();
+  loadPYC(); hush(); session('auto');
   let best = null, live = true, started = false, heard = false, cap = 0, dog = 0, kept = '', prev = [], shown = '', lastAt = 0, lastTop = '';
   const status = t => onStatus && onStatus(t);
   // Kết thúc phần hiển thị (không đụng tới bộ nghe: để nó tự tắt)
