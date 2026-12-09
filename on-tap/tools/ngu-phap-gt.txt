@@ -496,7 +496,7 @@
 
 # 4 14
 ## 还好 May mà, cũng may | 还好 | Mức độ không tệ như lo.
-还好，骨头没被撞伤。 = May mà xương không bị va chạm.
+还好，骨头没被撞伤。 = May mà xương không bị thương.
 ## 才 chỉ | 才 + số lượng | Nhấn mạnh ít.
 钱不多，才几十块钱。 = Tiền không nhiều, chỉ vài chục tệ.
 ## A 不 A (cảm thán) | 你说 + Adj 不 Adj？ | Câu hỏi tu từ để than, mong người nghe đồng tình.
